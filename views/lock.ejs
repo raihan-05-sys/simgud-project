@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Session Locked — SIMGUD A5</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 24px;
+            color: #F8FAFC;
+            background-color: #070B14;
+            background-image:
+                radial-gradient(circle at 50% 15%, rgba(245, 158, 11, 0.15), transparent 45%),
+                radial-gradient(circle at 80% 85%, rgba(16, 185, 129, 0.12), transparent 40%),
+                linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 34px 34px, 34px 34px;
+        }
+        .lock-card {
+            width: 100%;
+            max-width: 400px;
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 36px 32px;
+            text-align: center;
+            box-shadow: 0 28px 60px rgba(0, 0, 0, 0.55);
+        }
+        .lock-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            background: rgba(245, 158, 11, 0.14);
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            color: #FBBF24;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            margin-bottom: 18px;
+        }
+        .clock-display {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 36px;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            color: #FFFFFF;
+            margin-bottom: 22px;
+        }
+        .avatar-ring {
+            width: 72px;
+            height: 72px;
+            margin: 0 auto 14px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #10B981, #059669);
+            display: grid;
+            place-items: center;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 26px;
+            font-weight: 700;
+            color: #04130D;
+            box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.16);
+        }
+        .user-name {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        .user-meta {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: #94A3B8;
+            margin-bottom: 24px;
+        }
+        .error-box {
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            color: #FCA5A5;
+            font-size: 13px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            margin-bottom: 16px;
+        }
+        .input-group {
+            position: relative;
+            margin-bottom: 14px;
+        }
+        .input-group input {
+            width: 100%;
+            height: 46px;
+            padding: 0 16px 0 42px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(2, 6, 23, 0.7);
+            color: #FFFFFF;
+            font-family: inherit;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .input-group input:focus {
+            border-color: #10B981;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+        }
+        .input-group i {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #64748B;
+        }
+        .btn-unlock {
+            width: 100%;
+            height: 46px;
+            border: none;
+            border-radius: 10px;
+            background: #10B981;
+            color: #04130D;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+        .btn-unlock:hover {
+            background: #34D399;
+            transform: translateY(-1px);
+        }
+        .switch-user {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 20px;
+            color: #94A3B8;
+            text-decoration: none;
+            font-size: 13px;
+            transition: color 0.2s;
+        }
+        .switch-user:hover { color: #FFFFFF; }
+    </style>
+</head>
+<body>
+    <div class="lock-card">
+        <div class="lock-badge">
+            <i data-lucide="lock" width="12" height="12"></i>
+            <span>Access Control • Session Locked</span>
+        </div>
+
+        <div class="clock-display" id="lockClock">--:--:--</div>
+
+        <div class="avatar-ring">
+            <%= user.nama.charAt(0).toUpperCase() %>
+        </div>
+        <div class="user-name"><%= user.nama %></div>
+        <div class="user-meta">@<%= user.username %> • <%= user.role %></div>
+
+        <% if (error) { %>
+            <div class="error-box"><%= error %></div>
+        <% } %>
+
+        <form action="/unlock" method="POST">
+            <div class="input-group">
+                <i data-lucide="key-round" width="16" height="16"></i>
+                <input type="password" name="password" placeholder="Masukkan password untuk membuka kunci" required autofocus>
+            </div>
+            <button type="submit" class="btn-unlock">
+                <i data-lucide="unlock" width="16" height="16"></i>
+                <span>Buka Kunci Sesi</span>
+            </button>
+        </form>
+
+        <a href="/logout" class="switch-user">
+            <i data-lucide="log-out" width="14" height="14"></i>
+            <span>Bukan <%= user.nama %>? Ganti Akun</span>
+        </a>
+    </div>
+
+    <script>
+        lucide.createIcons();
+        function tick() {
+            document.getElementById('lockClock').textContent = new Date().toLocaleTimeString('id-ID', {
+                timeZone: 'Asia/Jakarta', hour12: false
+            });
+        }
+        tick();
+        setInterval(tick, 1000);
+    </script>
+</body>
+</html>

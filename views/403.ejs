@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>403 Forbidden — SIMGUD</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --bg-dark: #090D16;
+            --canvas: #F4F6F9;
+            --card: #FFFFFF;
+            --border: #E2E8F0;
+            --ink: #0F172A;
+            --muted: #64748B;
+            --crimson: #DC2626;
+            --crimson-soft: #FEF2F2;
+            --crimson-border: #FECACA;
+            --emerald: #10B981;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--canvas);
+            color: var(--ink);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* HEADER BRANDING SIMGUD */
+        .top-brand-bar {
+            background: var(--bg-dark);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 16px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .brand-wrap {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+        }
+        .brand-logo {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #10B981, #059669);
+            color: #04130D;
+            display: grid;
+            place-items: center;
+        }
+        .brand-name {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 18px;
+            font-weight: 700;
+            color: #FFFFFF;
+            letter-spacing: -0.02em;
+        }
+        .brand-sub {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10.5px;
+            color: #94A3B8;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+        }
+        .security-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: rgba(239, 68, 68, 0.14);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #FCA5A5;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        /* KONTEN TENGAH */
+        .page-center {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 36px 20px;
+        }
+        .forbidden-card {
+            width: 100%;
+            max-width: 600px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 20px 45px -20px rgba(15, 23, 42, 0.16);
+        }
+        .card-accent {
+            height: 5px;
+            background: linear-gradient(90deg, #DC2626, #F59E0B);
+        }
+        .card-body {
+            padding: 34px 36px 32px;
+        }
+        .status-row {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        .shield-box {
+            width: 58px;
+            height: 58px;
+            border-radius: 14px;
+            background: var(--crimson-soft);
+            border: 1px solid var(--crimson-border);
+            color: var(--crimson);
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+        .http-code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--crimson);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 4px;
+        }
+        h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            color: var(--ink);
+            line-height: 1.2;
+        }
+        .desc {
+            font-size: 14px;
+            color: #475569;
+            line-height: 1.65;
+            margin-bottom: 22px;
+        }
+
+        /* BOX DETAIL PENOLAKAN AKSES */
+        .detail-box {
+            background: #F8FAFC;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px 18px;
+            margin-bottom: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .detail-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            font-size: 12.5px;
+            padding-bottom: 10px;
+            border-bottom: 1px dashed #E2E8F0;
+        }
+        .detail-row:last-child {
+            padding-bottom: 0;
+            border-bottom: none;
+        }
+        .detail-key {
+            color: var(--muted);
+            font-weight: 500;
+        }
+        .detail-val {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--ink);
+            text-align: right;
+            word-break: break-all;
+        }
+        .role-pill {
+            display: inline-block;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .pill-current {
+            background: #FEF3C7;
+            color: #B45309;
+        }
+        .pill-required {
+            background: #FEF2F2;
+            color: #B91C1C;
+        }
+        .url-pill {
+            background: #F1F5F9;
+            padding: 3px 8px;
+            border-radius: 6px;
+            color: #334155;
+        }
+
+        .audit-note {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 11px 14px;
+            border-radius: 10px;
+            background: #0F172A;
+            color: #CBD5E1;
+            font-size: 12px;
+            margin-bottom: 24px;
+        }
+        .audit-note i {
+            color: #34D399;
+            flex-shrink: 0;
+        }
+
+        /* TOMBOL AKSI */
+        .action-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 11px 18px;
+            border-radius: 10px;
+            font-size: 13.5px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.18s ease;
+        }
+        .btn-primary {
+            background: #0F172A;
+            color: #FFFFFF;
+            flex: 1;
+        }
+        .btn-primary:hover {
+            background: #1E293B;
+        }
+        .btn-outline {
+            background: #FFFFFF;
+            color: #475569;
+            border: 1px solid var(--border);
+        }
+        .btn-outline:hover {
+            background: #F8FAFC;
+            color: var(--ink);
+            border-color: #CBD5E1;
+        }
+
+        .card-footer {
+            background: #F8FAFC;
+            border-top: 1px solid var(--border);
+            padding: 13px 36px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: #94A3B8;
+        }
+
+        @media (max-width: 560px) {
+            .top-brand-bar { padding: 14px 18px; }
+            .card-body { padding: 26px 22px; }
+            .card-footer { padding: 12px 22px; flex-direction: column; gap: 4px; }
+            .detail-row { flex-direction: column; align-items: flex-start; gap: 4px; }
+            .detail-val { text-align: left; }
+        }
+    </style>
+</head>
+<body>
+    <header class="top-brand-bar">
+        <a href="<%= dashboardUrl %>" class="brand-wrap">
+            <div class="brand-logo">
+                <i data-lucide="boxes" width="19" height="19"></i>
+            </div>
+            <div>
+                <div class="brand-name">SIMGUD</div>
+                <div class="brand-sub">Sistem Manajemen Gudang</div>
+            </div>
+        </a>
+        <div class="security-tag">
+            <i data-lucide="shield-ban" width="13" height="13"></i>
+            <span>HTTP 403 FORBIDDEN</span>
+        </div>
+    </header>
+
+    <main class="page-center">
+        <section class="forbidden-card">
+            <div class="card-accent"></div>
+            <div class="card-body">
+                <div class="status-row">
+                    <div class="shield-box">
+                        <i data-lucide="shield-x" width="28" height="28"></i>
+                    </div>
+                    <div>
+                        <div class="http-code">Error 403 • Access Forbidden</div>
+                        <h1>Akses Halaman Ditolak</h1>
+                    </div>
+                </div>
+
+                <p class="desc">
+                    Sistem keamanan <strong>SIMGUD</strong> menolak permintaan Anda karena akun yang sedang aktif tidak memiliki hak otorisasi (<em>Role-Based Access Control</em>) untuk membuka halaman ini.
+                </p>
+
+                <div class="detail-box">
+                    <div class="detail-row">
+                        <span class="detail-key">Akun Aktif</span>
+                        <span class="detail-val"><%= user.nama %> (@<%= user.username %>)</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-key">Role Anda Saat Ini</span>
+                        <span class="detail-val">
+                            <span class="role-pill pill-current"><%= user.role %></span>
+                        </span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-key">Hak Akses Diperlukan</span>
+                        <span class="detail-val">
+                            <span class="role-pill pill-required"><%= requiredRoles %></span>
+                        </span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-key">Alamat URL Dituju</span>
+                        <span class="detail-val"><span class="url-pill"><%= attemptedUrl %></span></span>
+                    </div>
+                </div>
+
+                <div class="audit-note">
+                    <i data-lucide="file-warning" width="16" height="16"></i>
+                    <span>Percobaan akses lintas role ini telah dicatat otomatis ke dalam <strong>Audit Trail SIMGUD</strong>.</span>
+                </div>
+
+                <div class="action-row">
+                    <a href="<%= dashboardUrl %>" class="btn btn-primary">
+                        <i data-lucide="arrow-left" width="16" height="16"></i>
+                        <span>Kembali ke Dashboard <%= user.role %></span>
+                    </a>
+                    <a href="/logout" class="btn btn-outline">
+                        <i data-lucide="log-out" width="15" height="15"></i>
+                        <span>Ganti Akun</span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="card-footer">
+                <span>SIMGUD • Access Control Protection</span>
+                <span>STATUS 403 FORBIDDEN</span>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+</html>

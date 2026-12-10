@@ -1,0 +1,296 @@
+<%- include('../partials/header') %>
+
+<style>
+    .field-error {
+        display: none;
+        margin-top: 6px;
+        font-size: 12px;
+        font-weight: 500;
+        color: #DC2626;
+    }
+    .field-error.show {
+        display: block;
+    }
+    .form-control.is-invalid {
+        border-color: #DC2626 !important;
+        background-color: #FEF2F2 !important;
+    }
+    .field-hint {
+        margin-top: 5px;
+        font-size: 11.5px;
+        color: #64748B;
+    }
+</style>
+
+<div class="grid-2">
+    <section class="panel">
+        <div class="panel-header">
+            <div>
+                <div class="panel-title">Tambah Akun Baru</div>
+                <div class="panel-sub">Password otomatis dienkripsi dengan Bcrypt</div>
+            </div>
+        </div>
+        <div class="panel-body">
+            <form id="userForm" action="/admin/users/add" method="POST" autocomplete="off" novalidate>
+                <div class="form-group">
+                    <label for="username">Username <span style="color:#DC2626">*</span></label>
+                    <input
+                        type="text"
+                        id="username"
+                        name="username"
+                        class="form-control"
+                        minlength="3"
+                        maxlength="30"
+                        placeholder="contoh: staf2"
+                        required
+                    >
+                    <div class="field-hint">3–30 karakter (huruf, angka, titik, atau underscore, tanpa spasi).</div>
+                    <div class="field-error" id="errUsername"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="nama">Nama Lengkap <span style="color:#DC2626">*</span></label>
+                    <input
+                        type="text"
+                        id="nama"
+                        name="nama"
+                        class="form-control"
+                        minlength="2"
+                        maxlength="100"
+                        placeholder="Nama karyawan"
+                        required
+                    >
+                    <div class="field-error" id="errNama"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password Awal <span style="color:#DC2626">*</span></label>
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        class="form-control"
+                        minlength="6"
+                        maxlength="72"
+                        placeholder="Minimal 6 karakter"
+                        required
+                    >
+                    <div class="field-hint">Minimal 6 karakter (maksimal 72 karakter).</div>
+                    <div class="field-error" id="errPassword"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="role">Jabatan / Role <span style="color:#DC2626">*</span></label>
+                    <select id="role" name="role" class="form-control" required>
+                        <option value="Staf Gudang">Staf Gudang</option>
+                        <option value="Manajer">Manajer</option>
+                        <option value="Admin">Admin</option>
+                    </select>
+                    <div class="field-error" id="errRole"></div>
+                </div>
+
+                <button type="submit" id="btnSaveUser" class="btn btn-primary btn-full">
+                    <i data-lucide="user-plus" width="16" height="16"></i>
+                    <span id="btnSaveUserText">Simpan Pengguna</span>
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-header">
+            <div>
+                <div class="panel-title">Daftar Akun Terdaftar</div>
+                <div class="panel-sub">Nonaktifkan atau hapus akun untuk mencabut akses seketika</div>
+            </div>
+            <div class="search-box">
+                <i data-lucide="search" width="14" height="14"></i>
+                <input type="text" data-search-target="usersTable" placeholder="Cari pengguna...">
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table id="usersTable">
+                <thead>
+                    <tr>
+                        <th>Pengguna</th>
+                        <th>Role</th>
+                        <th>Status Akses</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% if (users.length === 0) { %>
+                        <tr>
+                            <td colspan="4" style="text-align:center;color:#64748B;padding:28px;">
+                                Belum ada pengguna terdaftar.
+                            </td>
+                        </tr>
+                    <% } %>
+                    <% users.forEach(u => {
+                        const isLocked = u.locked_until && new Date(u.locked_until) > new Date();
+                    %>
+                    <tr>
+                        <td>
+                            <div style="font-weight:600;"><%= u.nama %></div>
+                            <div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#64748B;">@<%= u.username %></div>
+                        </td>
+                        <td>
+                            <span class="badge <%= u.role === 'Admin' ? 'badge-blue' : (u.role === 'Manajer' ? 'badge-amber' : 'badge-slate') %>">
+                                <%= u.role %>
+                            </span>
+                        </td>
+                        <td>
+                            <% if (u.is_active) { %>
+                                <span class="badge badge-green">Aktif</span>
+                            <% } else { %>
+                                <span class="badge badge-red">Dinonaktifkan</span>
+                            <% } %>
+                            <% if (isLocked) { %>
+                                <span class="badge badge-amber" style="margin-left:4px;">Terkunci</span>
+                            <% } %>
+                        </td>
+                        <td>
+                            <div class="actions-cell">
+                                <% if (u.id !== user.id) { %>
+                                    <form action="/admin/users/toggle/<%= u.id %>" method="POST" class="inline-form">
+                                        <button type="submit" class="btn btn-sm <%= u.is_active ? 'btn-warn' : 'btn-success-soft' %>">
+                                            <%= u.is_active ? 'Nonaktifkan' : 'Aktifkan' %>
+                                        </button>
+                                    </form>
+                                    <% if (isLocked || u.failed_attempts > 0) { %>
+                                        <form action="/admin/users/unlock-account/<%= u.id %>" method="POST" class="inline-form">
+                                            <button type="submit" class="btn btn-sm btn-ghost">Reset Blokir</button>
+                                        </form>
+                                    <% } %>
+                                    <form
+                                        action="/admin/users/delete/<%= u.id %>"
+                                        method="POST"
+                                        class="inline-form delete-user-form"
+                                        data-username="<%= u.username %>"
+                                    >
+                                        <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
+                                    </form>
+                                <% } else { %>
+                                    <span style="font-size:12px;color:#94A3B8;">Akun Anda</span>
+                                <% } %>
+                            </div>
+                        </td>
+                    </tr>
+                    <% }) %>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<script>
+    const userForm = document.getElementById('userForm');
+    const usernameInput = document.getElementById('username');
+    const namaInput = document.getElementById('nama');
+    const passwordInput = document.getElementById('password');
+    const roleSelect = document.getElementById('role');
+    const btnSaveUser = document.getElementById('btnSaveUser');
+    const btnSaveUserText = document.getElementById('btnSaveUserText');
+
+    const errUsername = document.getElementById('errUsername');
+    const errNama = document.getElementById('errNama');
+    const errPassword = document.getElementById('errPassword');
+    const errRole = document.getElementById('errRole');
+
+    const ALLOWED_ROLES = ['Admin', 'Staf Gudang', 'Manajer'];
+
+    function setFieldError(inputEl, errEl, message) {
+        if (message) {
+            inputEl.classList.add('is-invalid');
+            errEl.textContent = message;
+            errEl.classList.add('show');
+            return false;
+        }
+        inputEl.classList.remove('is-invalid');
+        errEl.textContent = '';
+        errEl.classList.remove('show');
+        return true;
+    }
+
+    function validateUsername() {
+        const val = usernameInput.value.trim();
+        if (!val) {
+            return setFieldError(usernameInput, errUsername, 'Username wajib diisi.');
+        }
+        if (/\s/.test(usernameInput.value)) {
+            return setFieldError(usernameInput, errUsername, 'Username tidak boleh mengandung spasi.');
+        }
+        if (!/^[a-zA-Z0-9._]{3,30}$/.test(val)) {
+            return setFieldError(
+                usernameInput,
+                errUsername,
+                'Username harus 3–30 karakter (hanya huruf, angka, titik, atau underscore).'
+            );
+        }
+        return setFieldError(usernameInput, errUsername, '');
+    }
+
+    function validateNama() {
+        const val = namaInput.value.trim();
+        if (!val) {
+            return setFieldError(namaInput, errNama, 'Nama lengkap wajib diisi.');
+        }
+        if (val.length < 2 || val.length > 100) {
+            return setFieldError(namaInput, errNama, 'Nama lengkap harus 2–100 karakter.');
+        }
+        return setFieldError(namaInput, errNama, '');
+    }
+
+    function validatePassword() {
+        const val = passwordInput.value;
+        if (!val || !val.trim()) {
+            return setFieldError(passwordInput, errPassword, 'Password awal wajib diisi dan tidak boleh hanya spasi.');
+        }
+        if (val.length < 6) {
+            return setFieldError(passwordInput, errPassword, 'Password minimal 6 karakter.');
+        }
+        if (val.length > 72) {
+            return setFieldError(passwordInput, errPassword, 'Password maksimal 72 karakter.');
+        }
+        return setFieldError(passwordInput, errPassword, '');
+    }
+
+    function validateRole() {
+        if (!ALLOWED_ROLES.includes(roleSelect.value)) {
+            return setFieldError(roleSelect, errRole, 'Pilih role pengguna yang valid.');
+        }
+        return setFieldError(roleSelect, errRole, '');
+    }
+
+    usernameInput.addEventListener('input', validateUsername);
+    namaInput.addEventListener('input', validateNama);
+    passwordInput.addEventListener('input', validatePassword);
+    roleSelect.addEventListener('change', validateRole);
+
+    userForm.addEventListener('submit', function (e) {
+        const okUser = validateUsername();
+        const okNama = validateNama();
+        const okPass = validatePassword();
+        const okRole = validateRole();
+
+        if (!okUser || !okNama || !okPass || !okRole) {
+            e.preventDefault();
+            return;
+        }
+
+        btnSaveUser.disabled = true;
+        btnSaveUser.style.opacity = '0.7';
+        btnSaveUserText.textContent = 'Menyimpan...';
+    });
+
+    document.querySelectorAll('.delete-user-form').forEach(form => {
+        form.addEventListener('submit', function (e) {
+            const uname = this.dataset.username || '';
+            if (!window.confirm(`Hapus akun @${uname} secara permanen?`)) {
+                e.preventDefault();
+            }
+        });
+    });
+</script>
+
+<%- include('../partials/footer') %>

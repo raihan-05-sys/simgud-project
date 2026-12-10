@@ -1,0 +1,385 @@
+<%- include('../partials/header') %>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+<style>
+    .report-kpi {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+        margin-bottom: 22px;
+    }
+    .r-card {
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 14px;
+        padding: 18px 20px;
+    }
+    .r-label { font-size: 12px; font-weight: 600; color: #64748B; margin-bottom: 8px; }
+    .r-val { font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 700; color: #0F172A; }
+    .r-val.green { color: #059669; }
+    .r-val.amber { color: #D97706; }
+    .r-val.red { color: #DC2626; }
+
+    .charts-grid {
+        display: grid;
+        grid-template-columns: 1.5fr 1fr;
+        gap: 20px;
+        margin-bottom: 22px;
+    }
+    .chart-box {
+        position: relative;
+        height: 270px;
+        padding: 18px 20px;
+    }
+    .filter-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 12px;
+    }
+    .filter-item { display: flex; flex-direction: column; gap: 5px; }
+    .filter-item label { font-size: 12px; font-weight: 600; color: #475569; }
+    .filter-item .form-control { height: 38px; min-width: 155px; }
+    .form-control.is-invalid {
+        border-color: #DC2626 !important;
+        background-color: #FEF2F2 !important;
+    }
+    .filter-error {
+        display: none;
+        margin-top: 12px;
+        padding: 10px 14px;
+        border-radius: 9px;
+        background: #FEF2F2;
+        border: 1px solid #FECACA;
+        color: #B91C1C;
+        font-size: 12.5px;
+        font-weight: 500;
+    }
+    .filter-error.show {
+        display: block;
+    }
+
+    @media (max-width: 1080px) {
+        .report-kpi { grid-template-columns: repeat(2, 1fr); }
+        .charts-grid { grid-template-columns: 1fr; }
+    }
+</style>
+
+<!-- FILTER & EXPORT BAR -->
+<section class="panel">
+    <div class="panel-body">
+        <form id="filterForm" action="/manajer/reports" method="GET" class="filter-bar" novalidate>
+            <div class="filter-item">
+                <label for="tipe">Tipe Transaksi</label>
+                <select id="tipe" name="tipe" class="form-control">
+                    <option value="ALL" <%= filters.tipe === 'ALL' ? 'selected' : '' %>>Semua Tipe</option>
+                    <option value="MASUK" <%= filters.tipe === 'MASUK' ? 'selected' : '' %>>Barang Masuk</option>
+                    <option value="KELUAR" <%= filters.tipe === 'KELUAR' ? 'selected' : '' %>>Barang Keluar</option>
+                    <option value="RETUR" <%= filters.tipe === 'RETUR' ? 'selected' : '' %>>Retur Barang</option>
+                </select>
+            </div>
+            <div class="filter-item">
+                <label for="start">Dari Tanggal</label>
+                <input type="date" id="start" name="start" class="form-control" min="2000-01-01" max="2100-12-31" value="<%= filters.start %>">
+            </div>
+            <div class="filter-item">
+                <label for="end">Sampai Tanggal</label>
+                <input type="date" id="end" name="end" class="form-control" min="2000-01-01" max="2100-12-31" value="<%= filters.end %>">
+            </div>
+            <button type="submit" id="btnFilter" class="btn btn-primary" style="height:38px;">
+                <i data-lucide="filter" width="15" height="15"></i> Terapkan
+            </button>
+            <a href="/manajer/reports" class="btn btn-ghost" style="height:38px;">Reset</a>
+            <a
+                id="btnExportCsv"
+                href="/manajer/reports/export?tipe=<%= encodeURIComponent(filters.tipe) %>&start=<%= encodeURIComponent(filters.start) %>&end=<%= encodeURIComponent(filters.end) %>"
+                data-count="<%= transactions.length %>"
+                data-applied-tipe="<%= filters.tipe %>"
+                data-applied-start="<%= filters.start %>"
+                data-applied-end="<%= filters.end %>"
+                class="btn btn-emerald"
+                style="height:38px;margin-left:auto;"
+            >
+                <i data-lucide="download" width="15" height="15"></i> Export CSV
+            </a>
+        </form>
+        <div id="filterError" class="filter-error" role="alert"></div>
+    </div>
+</section>
+
+<!-- KARTU RINGKASAN -->
+<section class="report-kpi">
+    <div class="r-card">
+        <div class="r-label">Total Transaksi</div>
+        <div class="r-val"><%= summary.totalTrx %></div>
+    </div>
+    <div class="r-card">
+        <div class="r-label">Total Unit Masuk</div>
+        <div class="r-val green">+<%= summary.MASUK %></div>
+    </div>
+    <div class="r-card">
+        <div class="r-label">Total Unit Keluar</div>
+        <div class="r-val amber">-<%= summary.KELUAR %></div>
+    </div>
+    <div class="r-card">
+        <div class="r-label">Total Unit Retur</div>
+        <div class="r-val red">-<%= summary.RETUR %></div>
+    </div>
+</section>
+
+<!-- VISUALISASI GRAFIK -->
+<section class="charts-grid">
+    <div class="panel" style="margin-bottom:0;">
+        <div class="panel-header">
+            <div>
+                <div class="panel-title">Ketersediaan Stok vs Batas Minimum</div>
+                <div class="panel-sub">Perbandingan stok aktual terhadap ambang batas aman</div>
+            </div>
+        </div>
+        <div class="chart-box">
+            <canvas id="stockBarChart"></canvas>
+        </div>
+    </div>
+
+    <div class="panel" style="margin-bottom:0;">
+        <div class="panel-header">
+            <div>
+                <div class="panel-title">Proporsi Arus Transaksi</div>
+                <div class="panel-sub">Perbandingan unit Masuk, Keluar, dan Retur</div>
+            </div>
+        </div>
+        <div class="chart-box">
+            <canvas id="trxDoughnutChart"></canvas>
+        </div>
+    </div>
+</section>
+
+<!-- TABEL DETAIL TRANSAKSI -->
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <div class="panel-title">Rincian Transaksi Gudang</div>
+            <div class="panel-sub">Menampilkan <%= transactions.length %> transaksi sesuai filter</div>
+        </div>
+        <div class="search-box">
+            <i data-lucide="search" width="14" height="14"></i>
+            <input type="text" data-search-target="reportTable" placeholder="Cari transaksi / petugas...">
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table id="reportTable">
+            <thead>
+                <tr>
+                    <th>No. Transaksi</th>
+                    <th>Waktu</th>
+                    <th>Tipe</th>
+                    <th>Barang</th>
+                    <th>Jumlah</th>
+                    <th>Petugas</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% if (transactions.length === 0) { %>
+                    <tr>
+                        <td colspan="6" style="text-align:center;color:#64748B;padding:28px;">
+                            Belum ada data transaksi pada periode ini.
+                        </td>
+                    </tr>
+                <% } %>
+                <% transactions.forEach(trx => { %>
+                <tr>
+                    <td>
+                        <span class="code-pill"><%= trx.no_transaksi %></span>
+                        <div style="font-size:12px;color:#64748B;margin-top:3px;"><%= trx.keterangan || '-' %></div>
+                    </td>
+                    <td style="font-family:'JetBrains Mono',monospace;font-size:12px;white-space:nowrap;">
+                        <%= new Date(trx.tanggal).toLocaleString('id-ID', { hour12: false }) %>
+                    </td>
+                    <td>
+                        <span class="badge <%= trx.tipe === 'MASUK' ? 'badge-green' : (trx.tipe === 'KELUAR' ? 'badge-amber' : 'badge-red') %>">
+                            <%= trx.tipe %>
+                        </span>
+                    </td>
+                    <td>
+                        <div style="font-weight:600;"><%= trx.nama_barang %></div>
+                        <div style="font-family:'JetBrains Mono',monospace;font-size:11.5px;color:#64748B;"><%= trx.kode_barang %></div>
+                    </td>
+                    <td style="font-family:'JetBrains Mono',monospace;font-weight:600;">
+                        <%= trx.jumlah %> <%= trx.satuan %>
+                    </td>
+                    <td><%= trx.nama_petugas || 'Sistem' %></td>
+                </tr>
+                <% }) %>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- DATA PAYLOAD AMAN UNTUK CHART.JS (0 VS CODE PROBLEMS) -->
+<div id="chartPayload" data-json="<%= JSON.stringify(chartData) %>" hidden></div>
+
+<script>
+    // ==================== 1. VALIDASI FILTER & EXPORT CSV ====================
+    const filterForm = document.getElementById('filterForm');
+    const tipeSelect = document.getElementById('tipe');
+    const startInput = document.getElementById('start');
+    const endInput = document.getElementById('end');
+    const filterError = document.getElementById('filterError');
+    const btnExportCsv = document.getElementById('btnExportCsv');
+
+    const ALLOWED_TYPES = ['ALL', 'MASUK', 'KELUAR', 'RETUR'];
+
+    function isValidDateInput(str) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(str)) return false;
+        const [y, m, d] = str.split('-').map(Number);
+        if (y < 2000 || y > 2100) return false;
+        const dt = new Date(Date.UTC(y, m - 1, d));
+        return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+    }
+
+    function showFilterError(message, invalidFields = []) {
+        [tipeSelect, startInput, endInput].forEach(el => el.classList.remove('is-invalid'));
+        if (message) {
+            invalidFields.forEach(el => el.classList.add('is-invalid'));
+            filterError.textContent = message;
+            filterError.classList.add('show');
+            return false;
+        }
+        filterError.textContent = '';
+        filterError.classList.remove('show');
+        return true;
+    }
+
+    function validateFilters() {
+        const tipe = (tipeSelect.value || '').toUpperCase();
+        const start = startInput.value.trim();
+        const end = endInput.value.trim();
+
+        if (!ALLOWED_TYPES.includes(tipe)) {
+            return showFilterError('Tipe transaksi yang dipilih tidak valid.', [tipeSelect]);
+        }
+        if (start && !isValidDateInput(start)) {
+            return showFilterError('Format "Dari Tanggal" tidak valid (tahun harus antara 2000–2100).', [startInput]);
+        }
+        if (end && !isValidDateInput(end)) {
+            return showFilterError('Format "Sampai Tanggal" tidak valid (tahun harus antara 2000–2100).', [endInput]);
+        }
+        if (start && end && start > end) {
+            return showFilterError(
+                'Rentang tanggal tidak valid: "Dari Tanggal" tidak boleh lebih besar daripada "Sampai Tanggal".',
+                [startInput, endInput]
+            );
+        }
+        return showFilterError('');
+    }
+
+    tipeSelect.addEventListener('change', validateFilters);
+    startInput.addEventListener('change', validateFilters);
+    endInput.addEventListener('change', validateFilters);
+
+    filterForm.addEventListener('submit', function (e) {
+        if (!validateFilters()) {
+            e.preventDefault();
+        }
+    });
+
+    btnExportCsv.addEventListener('click', function (e) {
+        if (!validateFilters()) {
+            e.preventDefault();
+            return;
+        }
+
+        const count = Number(this.dataset.count || 0);
+        const sameAsApplied =
+            tipeSelect.value === (this.dataset.appliedTipe || 'ALL') &&
+            startInput.value.trim() === (this.dataset.appliedStart || '') &&
+            endInput.value.trim() === (this.dataset.appliedEnd || '');
+
+        if (sameAsApplied && count === 0) {
+            e.preventDefault();
+            showFilterError('Tidak ada data transaksi pada filter/periode saat ini untuk diekspor ke CSV.');
+            return;
+        }
+
+        // Sinkronkan parameter export dengan pilihan filter terbaru di layar
+        const qs = new URLSearchParams({
+            tipe: tipeSelect.value,
+            start: startInput.value.trim(),
+            end: endInput.value.trim()
+        });
+        this.href = '/manajer/reports/export?' + qs.toString();
+    });
+
+    // ==================== 2. RENDER GRAFIK CHART.JS ====================
+    let payload = {};
+    try {
+        payload = JSON.parse(document.getElementById('chartPayload').dataset.json || '{}');
+    } catch (err) {
+        console.error('Gagal memproses data grafik:', err);
+    }
+
+    // Bar Chart Stok vs Minimum
+    const barCtx = document.getElementById('stockBarChart');
+    if (barCtx && window.Chart) {
+        new Chart(barCtx, {
+            type: 'bar',
+            data: {
+                labels: payload.itemLabels || [],
+                datasets: [
+                    {
+                        label: 'Stok Aktual',
+                        data: payload.itemStocks || [],
+                        backgroundColor: '#10B981',
+                        borderRadius: 6
+                    },
+                    {
+                        label: 'Stok Minimum',
+                        data: payload.itemMins || [],
+                        backgroundColor: '#CBD5E1',
+                        borderRadius: 6
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom' }
+                },
+                scales: {
+                    y: { beginAtZero: true, grid: { color: '#F1F5F9' } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+    }
+
+    // Doughnut Chart Proporsi Transaksi
+    const donutCtx = document.getElementById('trxDoughnutChart');
+    if (donutCtx && window.Chart) {
+        const totals = payload.trxTotals || [0, 0, 0];
+        const hasData = totals.some(v => v > 0);
+        new Chart(donutCtx, {
+            type: 'doughnut',
+            data: {
+                labels: hasData ? ['Masuk', 'Keluar', 'Retur'] : ['Belum Ada Transaksi'],
+                datasets: [{
+                    data: hasData ? totals : [1],
+                    backgroundColor: hasData ? ['#10B981', '#F59E0B', '#EF4444'] : ['#E2E8F0'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '66%',
+                plugins: {
+                    legend: { position: 'bottom' }
+                }
+            }
+        });
+    }
+</script>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,429 @@
+<%- include('../partials/header') %>
+
+<style>
+    .field-error {
+        display: none;
+        margin-top: 6px;
+        font-size: 12px;
+        font-weight: 500;
+        color: #DC2626;
+    }
+    .field-error.show {
+        display: block;
+    }
+    .form-control.is-invalid {
+        border-color: #DC2626 !important;
+        background-color: #FEF2F2 !important;
+    }
+    .field-hint {
+        margin-top: 5px;
+        font-size: 11.5px;
+        color: #64748B;
+    }
+    .field-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 5px;
+        font-size: 11.5px;
+        color: #64748B;
+    }
+</style>
+
+<div class="grid-2">
+    <section class="panel">
+        <div class="panel-header">
+            <div>
+                <div class="panel-title">Tambah Supplier</div>
+                <div class="panel-sub">Registrasi pemasok barang baru</div>
+            </div>
+        </div>
+        <div class="panel-body">
+            <form id="addSupplierForm" action="/admin/suppliers/add" method="POST" autocomplete="off" novalidate>
+                <div class="form-group">
+                    <label for="kode_supplier">Kode Supplier <span style="color:#DC2626">*</span></label>
+                    <input
+                        type="text"
+                        id="kode_supplier"
+                        name="kode_supplier"
+                        class="form-control"
+                        minlength="2"
+                        maxlength="30"
+                        placeholder="SUP003"
+                        style="text-transform:uppercase;"
+                        required
+                    >
+                    <div class="field-hint">2–30 karakter (huruf, angka, titik, -, atau _ tanpa spasi).</div>
+                    <div class="field-error" id="errAddKode"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="nama_supplier">Nama Perusahaan / Supplier <span style="color:#DC2626">*</span></label>
+                    <input
+                        type="text"
+                        id="nama_supplier"
+                        name="nama_supplier"
+                        class="form-control"
+                        minlength="2"
+                        maxlength="100"
+                        placeholder="PT Mitra Abadi"
+                        required
+                    >
+                    <div class="field-error" id="errAddNama"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="telepon">Nomor Telepon</label>
+                    <input
+                        type="text"
+                        id="telepon"
+                        name="telepon"
+                        class="form-control"
+                        maxlength="20"
+                        inputmode="tel"
+                        placeholder="0812xxxxxxxx"
+                    >
+                    <div class="field-hint">Opsional. 8–15 digit (hanya angka, spasi, +, atau -).</div>
+                    <div class="field-error" id="errAddTelepon"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="alamat">Alamat</label>
+                    <textarea
+                        id="alamat"
+                        name="alamat"
+                        rows="3"
+                        maxlength="255"
+                        class="form-control"
+                        placeholder="Alamat lengkap supplier"
+                    ></textarea>
+                    <div class="field-meta">
+                        <span>Opsional, maksimal 255 karakter.</span>
+                        <span id="addAlamatCount" style="font-family:'JetBrains Mono',monospace;">0 / 255</span>
+                    </div>
+                    <div class="field-error" id="errAddAlamat"></div>
+                </div>
+
+                <button type="submit" id="btnAddSupplier" class="btn btn-primary btn-full">
+                    <i data-lucide="plus" width="16" height="16"></i>
+                    <span id="btnAddSupplierText">Simpan Supplier</span>
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-header">
+            <div>
+                <div class="panel-title">Daftar Supplier</div>
+                <div class="panel-sub">Total <%= suppliers.length %> mitra terdaftar</div>
+            </div>
+            <div class="search-box">
+                <i data-lucide="search" width="14" height="14"></i>
+                <input type="text" data-search-target="suppliersTable" placeholder="Cari supplier...">
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table id="suppliersTable">
+                <thead>
+                    <tr>
+                        <th>Kode</th>
+                        <th>Nama Supplier</th>
+                        <th>Kontak</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% if (suppliers.length === 0) { %>
+                        <tr>
+                            <td colspan="4" style="text-align:center;color:#64748B;padding:28px;">
+                                Belum ada supplier yang terdaftar.
+                            </td>
+                        </tr>
+                    <% } %>
+                    <% suppliers.forEach(s => { %>
+                    <tr>
+                        <td><span class="code-pill"><%= s.kode_supplier %></span></td>
+                        <td>
+                            <div style="font-weight:600;"><%= s.nama_supplier %></div>
+                            <div style="font-size:12px;color:#64748B;"><%= s.alamat || '-' %></div>
+                        </td>
+                        <td style="font-family:'JetBrains Mono',monospace;font-size:12.5px;"><%= s.telepon || '-' %></td>
+                        <td>
+                            <div class="actions-cell">
+                                <button
+                                    type="button"
+                                    class="btn btn-sm btn-ghost btn-edit-supplier"
+                                    data-id="<%= s.id %>"
+                                    data-kode="<%= s.kode_supplier %>"
+                                    data-nama="<%= s.nama_supplier %>"
+                                    data-telepon="<%= s.telepon || '' %>"
+                                    data-alamat="<%= s.alamat || '' %>"
+                                >Edit</button>
+                                <form
+                                    action="/admin/suppliers/delete/<%= s.id %>"
+                                    method="POST"
+                                    class="inline-form delete-supplier-form"
+                                    data-nama="<%= s.nama_supplier %>"
+                                >
+                                    <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    <% }) %>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<!-- MODAL EDIT SUPPLIER -->
+<div class="modal-backdrop" id="editSupplierModal">
+    <div class="modal-card">
+        <div class="modal-head">
+            <h3>Edit Data Supplier</h3>
+            <button type="button" class="modal-close" data-close-modal><i data-lucide="x" width="18" height="18"></i></button>
+        </div>
+        <form id="editSupplierForm" method="POST" autocomplete="off" novalidate>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="esKode">Kode Supplier <span style="color:#DC2626">*</span></label>
+                    <input
+                        type="text"
+                        id="esKode"
+                        name="kode_supplier"
+                        class="form-control"
+                        minlength="2"
+                        maxlength="30"
+                        style="text-transform:uppercase;"
+                        required
+                    >
+                    <div class="field-error" id="errEditKode"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="esNama">Nama Supplier <span style="color:#DC2626">*</span></label>
+                    <input
+                        type="text"
+                        id="esNama"
+                        name="nama_supplier"
+                        class="form-control"
+                        minlength="2"
+                        maxlength="100"
+                        required
+                    >
+                    <div class="field-error" id="errEditNama"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="esTelepon">Telepon</label>
+                    <input
+                        type="text"
+                        id="esTelepon"
+                        name="telepon"
+                        class="form-control"
+                        maxlength="20"
+                        inputmode="tel"
+                    >
+                    <div class="field-error" id="errEditTelepon"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="esAlamat">Alamat</label>
+                    <textarea
+                        id="esAlamat"
+                        name="alamat"
+                        rows="3"
+                        maxlength="255"
+                        class="form-control"
+                    ></textarea>
+                    <div class="field-meta">
+                        <span>Maksimal 255 karakter.</span>
+                        <span id="editAlamatCount" style="font-family:'JetBrains Mono',monospace;">0 / 255</span>
+                    </div>
+                    <div class="field-error" id="errEditAlamat"></div>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-ghost" data-close-modal>Batal</button>
+                <button type="submit" id="btnEditSupplier" class="btn btn-primary">
+                    <span id="btnEditSupplierText">Simpan Perubahan</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    const MAX_ALAMAT = 255;
+
+    function setFieldError(inputEl, errEl, message) {
+        if (message) {
+            inputEl.classList.add('is-invalid');
+            errEl.textContent = message;
+            errEl.classList.add('show');
+            return false;
+        }
+        inputEl.classList.remove('is-invalid');
+        errEl.textContent = '';
+        errEl.classList.remove('show');
+        return true;
+    }
+
+    function attachSupplierValidation(cfg) {
+        function validateKode() {
+            const raw = cfg.kode.value;
+            const val = raw.trim().toUpperCase();
+            if (!val) {
+                return setFieldError(cfg.kode, cfg.errKode, 'Kode supplier wajib diisi.');
+            }
+            if (/\s/.test(raw.trim())) {
+                return setFieldError(cfg.kode, cfg.errKode, 'Kode supplier tidak boleh mengandung spasi.');
+            }
+            if (!/^[A-Z0-9._-]{2,30}$/.test(val)) {
+                return setFieldError(
+                    cfg.kode,
+                    cfg.errKode,
+                    'Kode supplier harus 2–30 karakter (huruf, angka, titik, -, atau _).'
+                );
+            }
+            return setFieldError(cfg.kode, cfg.errKode, '');
+        }
+
+        function validateNama() {
+            const val = cfg.nama.value.trim();
+            if (!val) {
+                return setFieldError(cfg.nama, cfg.errNama, 'Nama supplier wajib diisi.');
+            }
+            if (val.length < 2 || val.length > 100) {
+                return setFieldError(cfg.nama, cfg.errNama, 'Nama supplier harus 2–100 karakter.');
+            }
+            return setFieldError(cfg.nama, cfg.errNama, '');
+        }
+
+        function validateTelepon() {
+            const val = cfg.telepon.value.trim();
+            if (!val) {
+                return setFieldError(cfg.telepon, cfg.errTelepon, '');
+            }
+            if (!/^[0-9+\-\s]+$/.test(val)) {
+                return setFieldError(
+                    cfg.telepon,
+                    cfg.errTelepon,
+                    'Nomor telepon hanya boleh berisi angka, spasi, tanda +, atau tanda -.'
+                );
+            }
+            const digitCount = val.replace(/\D/g, '').length;
+            if (digitCount < 8 || digitCount > 15) {
+                return setFieldError(
+                    cfg.telepon,
+                    cfg.errTelepon,
+                    'Nomor telepon harus terdiri dari 8 hingga 15 digit angka.'
+                );
+            }
+            return setFieldError(cfg.telepon, cfg.errTelepon, '');
+        }
+
+        function validateAlamat() {
+            const len = cfg.alamat.value.length;
+            cfg.alamatCount.textContent = `${len} / ${MAX_ALAMAT}`;
+            if (cfg.alamat.value.trim().length > MAX_ALAMAT) {
+                return setFieldError(cfg.alamat, cfg.errAlamat, `Alamat maksimal ${MAX_ALAMAT} karakter.`);
+            }
+            return setFieldError(cfg.alamat, cfg.errAlamat, '');
+        }
+
+        function resetValidation() {
+            setFieldError(cfg.kode, cfg.errKode, '');
+            setFieldError(cfg.nama, cfg.errNama, '');
+            setFieldError(cfg.telepon, cfg.errTelepon, '');
+            setFieldError(cfg.alamat, cfg.errAlamat, '');
+            cfg.alamatCount.textContent = `${cfg.alamat.value.length} / ${MAX_ALAMAT}`;
+            cfg.btn.disabled = false;
+            cfg.btn.style.opacity = '1';
+            cfg.btnText.textContent = cfg.defaultLabel;
+        }
+
+        cfg.kode.addEventListener('input', validateKode);
+        cfg.nama.addEventListener('input', validateNama);
+        cfg.telepon.addEventListener('input', validateTelepon);
+        cfg.alamat.addEventListener('input', validateAlamat);
+
+        cfg.form.addEventListener('submit', function (e) {
+            const okKode = validateKode();
+            const okNama = validateNama();
+            const okTel = validateTelepon();
+            const okAlamat = validateAlamat();
+
+            if (!okKode || !okNama || !okTel || !okAlamat) {
+                e.preventDefault();
+                return;
+            }
+
+            cfg.kode.value = cfg.kode.value.trim().toUpperCase();
+            cfg.btn.disabled = true;
+            cfg.btn.style.opacity = '0.7';
+            cfg.btnText.textContent = cfg.loadingLabel;
+        });
+
+        return { resetValidation };
+    }
+
+    attachSupplierValidation({
+        form: document.getElementById('addSupplierForm'),
+        kode: document.getElementById('kode_supplier'),
+        nama: document.getElementById('nama_supplier'),
+        telepon: document.getElementById('telepon'),
+        alamat: document.getElementById('alamat'),
+        alamatCount: document.getElementById('addAlamatCount'),
+        errKode: document.getElementById('errAddKode'),
+        errNama: document.getElementById('errAddNama'),
+        errTelepon: document.getElementById('errAddTelepon'),
+        errAlamat: document.getElementById('errAddAlamat'),
+        btn: document.getElementById('btnAddSupplier'),
+        btnText: document.getElementById('btnAddSupplierText'),
+        defaultLabel: 'Simpan Supplier',
+        loadingLabel: 'Menyimpan...'
+    });
+
+    const editValidator = attachSupplierValidation({
+        form: document.getElementById('editSupplierForm'),
+        kode: document.getElementById('esKode'),
+        nama: document.getElementById('esNama'),
+        telepon: document.getElementById('esTelepon'),
+        alamat: document.getElementById('esAlamat'),
+        alamatCount: document.getElementById('editAlamatCount'),
+        errKode: document.getElementById('errEditKode'),
+        errNama: document.getElementById('errEditNama'),
+        errTelepon: document.getElementById('errEditTelepon'),
+        errAlamat: document.getElementById('errEditAlamat'),
+        btn: document.getElementById('btnEditSupplier'),
+        btnText: document.getElementById('btnEditSupplierText'),
+        defaultLabel: 'Simpan Perubahan',
+        loadingLabel: 'Menyimpan...'
+    });
+
+    document.querySelectorAll('.btn-edit-supplier').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.getElementById('editSupplierForm').action = '/admin/suppliers/edit/' + btn.dataset.id;
+            document.getElementById('esKode').value = btn.dataset.kode;
+            document.getElementById('esNama').value = btn.dataset.nama;
+            document.getElementById('esTelepon').value = btn.dataset.telepon;
+            document.getElementById('esAlamat').value = btn.dataset.alamat;
+            editValidator.resetValidation();
+            document.getElementById('editSupplierModal').classList.add('open');
+        });
+    });
+
+    document.querySelectorAll('.delete-supplier-form').forEach(form => {
+        form.addEventListener('submit', function (e) {
+            const nama = this.dataset.nama || 'supplier ini';
+            if (!window.confirm(`Hapus supplier "${nama}"?`)) {
+                e.preventDefault();
+            }
+        });
+    });
+</script>
+
+<%- include('../partials/footer') %>

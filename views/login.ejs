@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Masuk — SIMGUD</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+    <style>
+        :root {
+            --bg-3d: #050914;
+            --surface: #FFFFFF;
+            --ink: #0F172A;
+            --muted: #64748B;
+            --border: #E2E8F0;
+            --emerald: #10B981;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body {
+            height: 100%;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--surface);
+            color: var(--ink);
+            -webkit-font-smoothing: antialiased;
+        }
+        body {
+            min-height: 100vh;
+            display: grid;
+            grid-template-columns: 1.42fr 1fr;
+            overflow-x: hidden;
+        }
+
+        /* ==================== PANEL KIRI: FULL-BLEED 3D WEBGL STAGE ==================== */
+        .stage-panel {
+            position: relative;
+            background: radial-gradient(circle at 25% 20%, #0F1C33 0%, #060A14 60%, #03060C 100%);
+            color: #F8FAFC;
+            overflow: hidden;
+            min-height: 100vh;
+            user-select: none;
+        }
+
+        #warehouse3d {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            cursor: grab;
+            z-index: 1;
+        }
+        #warehouse3d:active {
+            cursor: grabbing;
+        }
+
+        /* Vignette halus agar teks overlay selalu tajam terbaca */
+        .stage-vignette {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 2;
+            background:
+                linear-gradient(180deg, rgba(4, 7, 15, 0.82) 0%, rgba(4, 7, 15, 0.14) 28%, rgba(4, 7, 15, 0.08) 68%, rgba(4, 7, 15, 0.88) 100%),
+                radial-gradient(circle at 80% 50%, transparent 45%, rgba(4, 7, 15, 0.45) 100%);
+        }
+
+        .stage-overlay {
+            position: relative;
+            z-index: 3;
+            height: 100%;
+            padding: 34px 44px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            pointer-events: none;
+        }
+
+        .stage-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 20px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            pointer-events: auto;
+        }
+        .brand-mark {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #34D399, #059669);
+            display: grid;
+            place-items: center;
+            color: #03150E;
+            box-shadow: 0 10px 28px rgba(16, 185, 129, 0.38);
+        }
+        .brand-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            line-height: 1.1;
+            color: #FFFFFF;
+        }
+        .brand-sub {
+            font-size: 12px;
+            color: #94A3B8;
+            margin-top: 2px;
+        }
+
+        /* PENGATUR KAMERA 3D */
+        .cam-bar {
+            display: inline-flex;
+            padding: 4px;
+            border-radius: 11px;
+            background: rgba(9, 14, 26, 0.72);
+            -webkit-backdrop-filter: blur(14px);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.11);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+            pointer-events: auto;
+        }
+        .cam-btn {
+            border: none;
+            background: transparent;
+            color: #94A3B8;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            font-weight: 500;
+            padding: 6px 11px;
+            border-radius: 7px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .cam-btn:hover {
+            color: #F8FAFC;
+        }
+        .cam-btn.active {
+            background: rgba(16, 185, 129, 0.22);
+            color: #34D399;
+            box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.35);
+        }
+
+        /* HEADLINE EDITORIAL */
+        .hero-headline {
+            max-width: 470px;
+            margin-top: 22px;
+        }
+        .hero-headline h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 38px;
+            line-height: 1.1;
+            letter-spacing: -0.03em;
+            color: #FFFFFF;
+            margin-bottom: 10px;
+            text-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+        }
+        .hero-headline h1 span {
+            background: linear-gradient(90deg, #34D399, #60A5FA);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .hero-headline p {
+            color: #CBD5E1;
+            font-size: 14px;
+            line-height: 1.6;
+            opacity: 0.88;
+        }
+
+        /* BOTTOM GLASS TELEMETRY DOCK */
+        .stage-bottom {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .dock-row {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .scan-card {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 11px 16px;
+            border-radius: 14px;
+            background: rgba(9, 14, 26, 0.76);
+            -webkit-backdrop-filter: blur(16px);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.11);
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease;
+        }
+        .scan-card.flash {
+            transform: translateY(-3px);
+            border-color: rgba(52, 211, 153, 0.72);
+        }
+        .scan-ico {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: rgba(16, 185, 129, 0.16);
+            color: #34D399;
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+        .scan-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: #F8FAFC;
+        }
+        .scan-meta {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: #94A3B8;
+            margin-top: 2px;
+        }
+        .scan-divider {
+            width: 1px;
+            height: 28px;
+            background: rgba(255, 255, 255, 0.1);
+            margin: 0 4px;
+        }
+        .scan-stat {
+            text-align: right;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .scan-stat strong {
+            display: block;
+            font-size: 16px;
+            color: #34D399;
+            line-height: 1.1;
+        }
+        .scan-stat span {
+            font-size: 10px;
+            color: #94A3B8;
+        }
+
+        .drag-hint {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 13px;
+            border-radius: 999px;
+            background: rgba(9, 14, 26, 0.72);
+            -webkit-backdrop-filter: blur(12px);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 12px;
+            color: #CBD5E1;
+        }
+
+        .stage-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            padding-top: 14px;
+            font-size: 12.5px;
+            color: #94A3B8;
+        }
+        #clockWib {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: #E2E8F0;
+        }
+
+        /* ==================== PANEL KANAN: FORM LOGIN PREMIUM ==================== */
+        .form-panel {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 44px 36px;
+            background: #FFFFFF;
+            position: relative;
+        }
+        .login-box {
+            width: 100%;
+            max-width: 390px;
+            animation: fadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .mobile-brand {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 28px;
+        }
+        .mobile-brand-mark {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #10B981, #059669);
+            display: grid;
+            place-items: center;
+            color: #03150E;
+        }
+        .mobile-brand-text {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 19px;
+            font-weight: 700;
+            color: var(--ink);
+        }
+
+        .login-header {
+            margin-bottom: 30px;
+        }
+        .login-header h2 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 30px;
+            letter-spacing: -0.03em;
+            color: var(--ink);
+            margin-bottom: 8px;
+        }
+        .login-header p {
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .alert {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 13px 14px;
+            border-radius: 11px;
+            font-size: 13.5px;
+            line-height: 1.45;
+            margin-bottom: 20px;
+        }
+        .alert-error {
+            background: #FEF2F2;
+            border: 1px solid #FECACA;
+            color: #991B1B;
+        }
+        .alert-success {
+            background: #ECFDF5;
+            border: 1px solid #A7F3D0;
+            color: #065F46;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+        .label-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 7px;
+        }
+        .label-row label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #334155;
+        }
+        .caps-hint {
+            display: none;
+            align-items: center;
+            gap: 4px;
+            font-size: 11.5px;
+            font-weight: 600;
+            color: #D97706;
+        }
+        .caps-hint.show {
+            display: inline-flex;
+        }
+
+        .input-wrap {
+            position: relative;
+        }
+        .input-icon {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94A3B8;
+            pointer-events: none;
+            display: grid;
+            place-items: center;
+            transition: color 0.18s ease;
+        }
+        .form-control {
+            width: 100%;
+            height: 50px;
+            padding: 0 44px 0 44px;
+            border: 1.5px solid var(--border);
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 14.5px;
+            color: var(--ink);
+            background: #F8FAFC;
+            transition: all 0.2s ease;
+        }
+        .form-control::placeholder {
+            color: #94A3B8;
+        }
+        .form-control:hover {
+            border-color: #CBD5E1;
+        }
+        .form-control:focus {
+            outline: none;
+            background: #FFFFFF;
+            border-color: #0F172A;
+            box-shadow: 0 0 0 4px rgba(15, 23, 42, 0.08);
+        }
+        .input-wrap:focus-within .input-icon {
+            color: #0F172A;
+        }
+
+        .toggle-pass {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: #64748B;
+            cursor: pointer;
+            padding: 7px;
+            border-radius: 8px;
+            display: grid;
+            place-items: center;
+            transition: color 0.15s ease, background-color 0.15s ease;
+        }
+        .toggle-pass:hover {
+            color: var(--ink);
+            background: #F1F5F9;
+        }
+
+        .btn-submit {
+            width: 100%;
+            height: 50px;
+            margin-top: 10px;
+            border: none;
+            border-radius: 12px;
+            background: #0F172A;
+            color: #FFFFFF;
+            font-family: inherit;
+            font-size: 14.5px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+        }
+        .btn-submit:hover {
+            background: #1E293B;
+            transform: translateY(-1px);
+            box-shadow: 0 14px 28px rgba(15, 23, 42, 0.2);
+        }
+        .btn-submit:active {
+            transform: translateY(0);
+        }
+        .btn-submit .arrow-ico {
+            transition: transform 0.2s ease;
+        }
+        .btn-submit:hover .arrow-ico {
+            transform: translateX(4px);
+        }
+
+        .help-footer {
+            margin-top: 28px;
+            padding-top: 20px;
+            border-top: 1px solid #F1F5F9;
+            text-align: center;
+            font-size: 13px;
+            color: #64748B;
+        }
+
+        @media (max-width: 1024px) {
+            body { grid-template-columns: 1fr; }
+            .stage-panel { display: none; }
+            .mobile-brand { display: flex; }
+        }
+    </style>
+</head>
+<body>
+    <!-- PANEL KIRI: REAL-TIME 3D WEBGL WAREHOUSE -->
+    <section class="stage-panel" id="stagePanel">
+        <canvas id="warehouse3d"></canvas>
+        <div class="stage-vignette"></div>
+
+        <div class="stage-overlay">
+            <div>
+                <div class="stage-header">
+                    <div class="brand">
+                        <div class="brand-mark">
+                            <i data-lucide="boxes" width="21" height="21"></i>
+                        </div>
+                        <div>
+                            <div class="brand-title">SIMGUD</div>
+                            <div class="brand-sub">Sistem Manajemen Gudang</div>
+                        </div>
+                    </div>
+
+                    <div class="cam-bar">
+                        <button type="button" class="cam-btn active" data-cam="iso">Isometrik</button>
+                        <button type="button" class="cam-btn" data-cam="orbit">Orbit</button>
+                        <button type="button" class="cam-btn" data-cam="scanner">Scanner</button>
+                    </div>
+                </div>
+
+                <div class="hero-headline">
+                    <h1>Kendali Stok &amp; Arus Gudang <span>Real-Time</span>.</h1>
+                    <p>Pantau ketersediaan barang, kelola penerimaan dan pengeluaran stok, serta pantau operasional harian secara terpadu.</p>
+                </div>
+            </div>
+
+            <div class="stage-bottom">
+                <div class="dock-row">
+                    <div class="scan-card" id="scanCard">
+                        <div class="scan-ico">
+                            <i data-lucide="scan-barcode" width="17" height="17"></i>
+                        </div>
+                        <div>
+                            <div class="scan-name" id="hudTitle">Kertas A4 80gsm</div>
+                            <div class="scan-meta" id="hudSub">BRG001 • Jalur Rak A1</div>
+                        </div>
+                        <div class="scan-divider"></div>
+                        <div class="scan-stat">
+                            <strong id="scanCount">128</strong>
+                            <span>TERPINDAI</span>
+                        </div>
+                    </div>
+
+                    <div class="drag-hint">
+                        <i data-lucide="move-3d" width="15" height="15" color="#34D399"></i>
+                        <span>Geser layar untuk memutar 3D</span>
+                    </div>
+                </div>
+
+                <div class="stage-footer">
+                    <span>PT Sumber Logistik Nusantara</span>
+                    <span id="clockWib">--:--:-- WIB</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- PANEL KANAN: FORM LOGIN -->
+    <section class="form-panel">
+        <div class="login-box">
+            <div class="mobile-brand">
+                <div class="mobile-brand-mark">
+                    <i data-lucide="boxes" width="19" height="19"></i>
+                </div>
+                <div class="mobile-brand-text">SIMGUD</div>
+            </div>
+
+            <div class="login-header">
+                <h2>Masuk ke Sistem</h2>
+                <p>Gunakan akun karyawan terdaftar untuk mengakses operasional gudang.</p>
+            </div>
+
+            <% if (error) { %>
+                <div class="alert alert-error">
+                    <i data-lucide="alert-circle" width="18" height="18" style="flex-shrink:0;margin-top:1px;"></i>
+                    <div><%= error %></div>
+                </div>
+            <% } %>
+
+            <% if (success) { %>
+                <div class="alert alert-success">
+                    <i data-lucide="check-circle-2" width="18" height="18" style="flex-shrink:0;margin-top:1px;"></i>
+                    <div><%= success %></div>
+                </div>
+            <% } %>
+
+            <form action="/login" method="POST" autocomplete="off" id="loginForm">
+                <div class="form-group">
+                    <div class="label-row">
+                        <label for="username">Username</label>
+                    </div>
+                    <div class="input-wrap">
+                        <span class="input-icon"><i data-lucide="user" width="18" height="18"></i></span>
+                        <input
+                            type="text"
+                            id="username"
+                            name="username"
+                            class="form-control"
+                            placeholder="Masukkan username"
+                            value="<%= username %>"
+                            required
+                            autofocus
+                        >
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <div class="label-row">
+                        <label for="password">Password</label>
+                        <span class="caps-hint" id="capsHint">
+                            <i data-lucide="arrow-big-up" width="13" height="13"></i> Caps Lock aktif
+                        </span>
+                    </div>
+                    <div class="input-wrap">
+                        <span class="input-icon"><i data-lucide="lock" width="18" height="18"></i></span>
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            class="form-control"
+                            placeholder="Masukkan password"
+                            required
+                        >
+                        <button type="button" class="toggle-pass" id="togglePassword" title="Tampilkan/Sembunyikan Password">
+                            <i data-lucide="eye" width="18" height="18"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-submit" id="submitBtn">
+                    <span id="submitText">Masuk</span>
+                    <i data-lucide="arrow-right" width="17" height="17" class="arrow-ico"></i>
+                </button>
+            </form>
+
+            <div class="help-footer">
+                Kendala saat masuk? Hubungi Administrator Gudang.
+            </div>
+        </div>
+    </section>
+
+    <script>
+        lucide.createIcons();
+
+        // 1. JAM WIB REAL-TIME
+        function updateClock() {
+            const now = new Date().toLocaleTimeString('id-ID', {
+                timeZone: 'Asia/Jakarta', hour12: false
+            });
+            const el = document.getElementById('clockWib');
+            if (el) el.textContent = now + ' WIB';
+        }
+        updateClock();
+        setInterval(updateClock, 1000);
+
+        // 2. INTERAKSI FORM (SHOW PASSWORD, CAPS LOCK, SUBMIT STATE)
+        const toggleBtn = document.getElementById('togglePassword');
+        const passInput = document.getElementById('password');
+        const capsHint = document.getElementById('capsHint');
+        const loginForm = document.getElementById('loginForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const submitText = document.getElementById('submitText');
+
+        toggleBtn.addEventListener('click', () => {
+            const isHidden = passInput.type === 'password';
+            passInput.type = isHidden ? 'text' : 'password';
+            toggleBtn.innerHTML = isHidden
+                ? '<i data-lucide="eye-off" width="18" height="18"></i>'
+                : '<i data-lucide="eye" width="18" height="18"></i>';
+            lucide.createIcons();
+        });
+
+        ['keydown', 'keyup'].forEach(evt => {
+            passInput.addEventListener(evt, (e) => {
+                if (typeof e.getModifierState === 'function') {
+                    capsHint.classList.toggle('show', e.getModifierState('CapsLock'));
+                }
+            });
+        });
+
+        loginForm.addEventListener('submit', () => {
+            submitBtn.style.opacity = '0.88';
+            submitText.textContent = 'Memproses...';
+        });
+
+        // 3. REAL-TIME 3D WEBGL WAREHOUSE ENGINE (THREE.JS)
+        (function initWarehouse3D() {
+            const canvas = document.getElementById('warehouse3d');
+            const panel = document.getElementById('stagePanel');
+            if (!canvas || !panel || typeof THREE === 'undefined') return;
+
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x050914);
+            scene.fog = new THREE.FogExp2(0x050914, 0.036);
+
+            const camera = new THREE.PerspectiveCamera(42, panel.clientWidth / panel.clientHeight, 0.1, 100);
+            const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.setSize(panel.clientWidth, panel.clientHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.15;
+
+            // PENCAHAYAAN SINEMATIK
+            scene.add(new THREE.AmbientLight(0x94a3b8, 0.55));
+
+            const keyLight = new THREE.DirectionalLight(0xf8fafc, 1.15);
+            keyLight.position.set(10, 16, 10);
+            keyLight.castShadow = true;
+            keyLight.shadow.mapSize.width = 1024;
+            keyLight.shadow.mapSize.height = 1024;
+            keyLight.shadow.camera.near = 2;
+            keyLight.shadow.camera.far = 42;
+            keyLight.shadow.camera.left = -12;
+            keyLight.shadow.camera.right = 12;
+            keyLight.shadow.camera.top = 12;
+            keyLight.shadow.camera.bottom = -12;
+            keyLight.shadow.bias = -0.0005;
+            scene.add(keyLight);
+
+            const rimBlue = new THREE.DirectionalLight(0x38bdf8, 0.65);
+            rimBlue.position.set(-12, 8, -10);
+            scene.add(rimBlue);
+
+            const warmFill = new THREE.PointLight(0xf59e0b, 0.55, 22);
+            warmFill.position.set(-6, 5, 6);
+            scene.add(warmFill);
+
+            // TEKSTUR PROSEDURAL KARDUS 3D (LAKBAN + LABEL BARCODE)
+            function createCrateTexture(baseHex, tapeHex) {
+                const c = document.createElement('canvas');
+                c.width = 256;
+                c.height = 256;
+                const ctx = c.getContext('2d');
+
+                ctx.fillStyle = baseHex;
+                ctx.fillRect(0, 0, 256, 256);
+
+                // Garis serat halus & tepi kardus
+                ctx.strokeStyle = 'rgba(0,0,0,0.16)';
+                ctx.lineWidth = 8;
+                ctx.strokeRect(4, 4, 248, 248);
+
+                // Lakban tengah
+                ctx.fillStyle = tapeHex;
+                ctx.fillRect(108, 0, 40, 256);
+
+                // Stiker barcode pengiriman
+                ctx.fillStyle = '#F8FAFC';
+                ctx.fillRect(26, 152, 72, 74);
+                ctx.fillStyle = '#0F172A';
+                for (let x = 34; x < 90; x += 6) {
+                    const w = (x % 12 === 0) ? 3 : 1.8;
+                    ctx.fillRect(x, 162, w, 34);
+                }
+                ctx.fillStyle = '#64748B';
+                ctx.fillRect(34, 204, 44, 5);
+                ctx.fillRect(34, 213, 30, 4);
+
+                const tex = new THREE.CanvasTexture(c);
+                tex.anisotropy = 4;
+                return tex;
+            }
+
+            const crateMats = {
+                amber: new THREE.MeshStandardMaterial({
+                    map: createCrateTexture('#D97706', '#FDE68A'),
+                    roughness: 0.72,
+                    metalness: 0.05
+                }),
+                emerald: new THREE.MeshStandardMaterial({
+                    map: createCrateTexture('#059669', '#A7F3D0'),
+                    roughness: 0.55,
+                    metalness: 0.1
+                }),
+                blue: new THREE.MeshStandardMaterial({
+                    map: createCrateTexture('#2563EB', '#BFDBFE'),
+                    roughness: 0.52,
+                    metalness: 0.14
+                })
+            };
+
+            const steelDark = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.72 });
+            const steelMid = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.75 });
+            const steelLight = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.35, metalness: 0.8 });
+            const accentEmerald = new THREE.MeshStandardMaterial({
+                color: 0x10b981,
+                emissive: 0x059669,
+                emissiveIntensity: 0.4,
+                roughness: 0.3,
+                metalness: 0.5
+            });
+            const accentAmber = new THREE.MeshStandardMaterial({
+                color: 0xf59e0b,
+                emissive: 0xb45309,
+                emissiveIntensity: 0.25,
+                roughness: 0.35,
+                metalness: 0.45
+            });
+
+            // 1. LANTAI GUDANG & GRID PERSPEKTIF
+            const floor = new THREE.Mesh(
+                new THREE.PlaneGeometry(50, 50),
+                new THREE.MeshStandardMaterial({ color: 0x080e1c, roughness: 0.72, metalness: 0.25 })
+            );
+            floor.rotation.x = -Math.PI / 2;
+            floor.receiveShadow = true;
+            scene.add(floor);
+
+            const grid = new THREE.GridHelper(38, 38, 0x1e293b, 0x111a2e);
+            grid.position.y = 0.01;
+            scene.add(grid);
+
+            // Jalur Keselamatan AGV Bercahaya di Lantai
+            const laneLine = new THREE.Mesh(
+                new THREE.PlaneGeometry(11.5, 0.1),
+                new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.5 })
+            );
+            laneLine.rotation.x = -Math.PI / 2;
+            laneLine.position.set(0, 0.02, 3.15);
+            scene.add(laneLine);
+
+            // 2. RAK BESI BERTINGKAT 3D (2 DERET BELAKANG)
+            function buildRack(posX, posZ) {
+                const rack = new THREE.Group();
+                rack.position.set(posX, 0, posZ);
+
+                const postGeo = new THREE.BoxGeometry(0.14, 4.4, 0.14);
+                const postOffsets = [
+                    [-2.4, -0.75], [0, -0.75], [2.4, -0.75],
+                    [-2.4, 0.75], [0, 0.75], [2.4, 0.75]
+                ];
+                postOffsets.forEach(([x, z]) => {
+                    const post = new THREE.Mesh(postGeo, steelMid);
+                    post.position.set(x, 2.2, z);
+                    post.castShadow = true;
+                    rack.add(post);
+                });
+
+                const shelfHeights = [0.25, 1.85, 3.45];
+                const shelfGeo = new THREE.BoxGeometry(5.0, 0.1, 1.6);
+                const palletGeo = new THREE.BoxGeometry(1.05, 0.1, 1.05);
+                const palletMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.8 });
+                const matPool = [crateMats.amber, crateMats.blue, crateMats.emerald];
+
+                shelfHeights.forEach((h, lvl) => {
+                    const shelf = new THREE.Mesh(shelfGeo, steelDark);
+                    shelf.position.set(0, h, 0);
+                    shelf.receiveShadow = true;
+                    rack.add(shelf);
+
+                    // Strip pengaman oranye tipis di depan rak
+                    const beam = new THREE.Mesh(new THREE.BoxGeometry(5.02, 0.06, 0.04), accentAmber);
+                    beam.position.set(0, h, 0.8);
+                    rack.add(beam);
+
+                    // Isi palet & kardus 3D di setiap slot
+                    [-1.65, -0.55, 0.55, 1.65].forEach((sx, idx) => {
+                        if (lvl === 2 && idx === 1) return; // Sisakan 1 slot kosong biar natural
+                        const pallet = new THREE.Mesh(palletGeo, palletMat);
+                        pallet.position.set(sx, h + 0.1, 0);
+                        rack.add(pallet);
+
+                        const boxH = 0.72 + ((lvl + idx) % 3) * 0.14;
+                        const box = new THREE.Mesh(
+                            new THREE.BoxGeometry(0.86, boxH, 0.86),
+                            matPool[(lvl * 2 + idx) % matPool.length]
+                        );
+                        box.position.set(sx, h + 0.15 + boxH / 2, 0);
+                        box.rotation.y = ((idx % 2) ? 0.05 : -0.04);
+                        box.castShadow = true;
+                        box.receiveShadow = true;
+                        rack.add(box);
+                    });
+                });
+
+                scene.add(rack);
+            }
+
+            buildRack(-2.9, -3.4);
+            buildRack(3.1, -3.4);
+
+            // 3. JALUR CONVEYOR 3D + ROL BERPUTAR
+            const conveyorGroup = new THREE.Group();
+            const convLength = 13.5;
+
+            const beltBody = new THREE.Mesh(new THREE.BoxGeometry(convLength, 0.24, 1.75), steelDark);
+            beltBody.position.set(0, 1.0, 0);
+            beltBody.receiveShadow = true;
+            beltBody.castShadow = true;
+            conveyorGroup.add(beltBody);
+
+            // Rel samping bercahaya tipis
+            [-0.92, 0.92].forEach(z => {
+                const rail = new THREE.Mesh(new THREE.BoxGeometry(convLength, 0.34, 0.09), steelMid);
+                rail.position.set(0, 1.04, z);
+                rail.castShadow = true;
+                conveyorGroup.add(rail);
+
+                const strip = new THREE.Mesh(new THREE.BoxGeometry(convLength, 0.035, 0.03), accentEmerald);
+                strip.position.set(0, 1.15, z + (z > 0 ? 0.045 : -0.045));
+                conveyorGroup.add(strip);
+            });
+
+            // Kaki penyangga conveyor
+            [-5.6, -2.8, 0, 2.8, 5.6].forEach(x => {
+                [-0.78, 0.78].forEach(z => {
+                    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 1.0, 10), steelMid);
+                    leg.position.set(x, 0.5, z);
+                    leg.castShadow = true;
+                    conveyorGroup.add(leg);
+                });
+            });
+
+            // Rol silinder yang berputar nyata
+            const rollers = [];
+            const rollerGeo = new THREE.CylinderGeometry(0.065, 0.065, 1.66, 12);
+            rollerGeo.rotateX(Math.PI / 2);
+            for (let x = -6.2; x <= 6.2; x += 0.5) {
+                const roller = new THREE.Mesh(rollerGeo, steelLight);
+                roller.position.set(x, 1.13, 0);
+                conveyorGroup.add(roller);
+                rollers.push(roller);
+            }
+            scene.add(conveyorGroup);
+
+            // 4. GERBANG SCANNER LASER 3D + CAHAYA DINAMIS
+            const archGroup = new THREE.Group();
+            const pillarGeo = new THREE.BoxGeometry(0.26, 2.95, 0.28);
+            [-1.15, 1.15].forEach(z => {
+                const p = new THREE.Mesh(pillarGeo, steelMid);
+                p.position.set(0, 1.48, z);
+                p.castShadow = true;
+                archGroup.add(p);
+            });
+
+            const topBeam = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.34, 2.66), steelDark);
+            topBeam.position.set(0, 2.95, 0);
+            topBeam.castShadow = true;
+            archGroup.add(topBeam);
+
+            const ledMat = new THREE.MeshBasicMaterial({ color: 0x334155 });
+            const statusStrip = new THREE.Mesh(new THREE.BoxGeometry(0.49, 0.08, 1.4), ledMat);
+            statusStrip.position.set(0, 2.96, 0);
+            archGroup.add(statusStrip);
+
+            // Tirai Laser Translucent
+            const laserMat = new THREE.MeshBasicMaterial({
+                color: 0x34d399,
+                transparent: true,
+                opacity: 0.16,
+                side: THREE.DoubleSide,
+                depthWrite: false
+            });
+            const laserSheet = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 1.85), laserMat);
+            laserSheet.rotation.y = Math.PI / 2;
+            laserSheet.position.set(0, 1.9, 0);
+            archGroup.add(laserSheet);
+
+            // Lampu Scanner Sungguhan (menerangi permukaan kardus saat melintas!)
+            const scanLight = new THREE.PointLight(0x10b981, 0.6, 6.5);
+            scanLight.position.set(0, 2.55, 0);
+            archGroup.add(scanLight);
+
+            // Cincin Sonar 3D di Permukaan Belt
+            const ringMat = new THREE.MeshBasicMaterial({
+                color: 0x34d399,
+                transparent: true,
+                opacity: 0,
+                side: THREE.DoubleSide
+            });
+            const sonarRing = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.52, 32), ringMat);
+            sonarRing.rotation.x = -Math.PI / 2;
+            sonarRing.position.set(0, 1.22, 0);
+            archGroup.add(sonarRing);
+
+            scene.add(archGroup);
+
+            // 5. LENGAN ROBOTIK PENYORTIR 3D (ARTICULATED)
+            const robotBase = new THREE.Group();
+            robotBase.position.set(2.3, 0, -1.65);
+
+            const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.58, 0.55, 20), steelDark);
+            pedestal.position.y = 0.275;
+            pedestal.castShadow = true;
+            robotBase.add(pedestal);
+
+            const robotTurret = new THREE.Group();
+            robotTurret.position.y = 0.55;
+            robotBase.add(robotTurret);
+
+            const turretBody = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.42, 0.35, 16), steelMid);
+            turretBody.position.y = 0.175;
+            robotTurret.add(turretBody);
+
+            const armPivot = new THREE.Group();
+            armPivot.position.y = 0.35;
+            robotTurret.add(armPivot);
+
+            const lowerSegment = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.65, 0.22), accentEmerald);
+            lowerSegment.position.y = 0.82;
+            lowerSegment.castShadow = true;
+            armPivot.add(lowerSegment);
+
+            const elbowPivot = new THREE.Group();
+            elbowPivot.position.y = 1.62;
+            armPivot.add(elbowPivot);
+
+            const elbowJoint = new THREE.Mesh(new THREE.SphereGeometry(0.19, 14, 14), steelLight);
+            elbowPivot.add(elbowJoint);
+
+            const foreSegment = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.17, 1.35), steelLight);
+            foreSegment.position.z = 0.65;
+            foreSegment.castShadow = true;
+            elbowPivot.add(foreSegment);
+
+            const gripper = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.22), accentAmber);
+            gripper.position.z = 1.35;
+            elbowPivot.add(gripper);
+
+            scene.add(robotBase);
+
+            // 6. ROBOT PENGANTAR OTONOM (AGV 3D)
+            const agvGroup = new THREE.Group();
+            agvGroup.position.set(-3, 0, 3.15);
+
+            const agvBody = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.36, 1.05), accentAmber);
+            agvBody.position.y = 0.26;
+            agvBody.castShadow = true;
+            agvGroup.add(agvBody);
+
+            const agvTop = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.08, 0.92), steelDark);
+            agvTop.position.y = 0.48;
+            agvGroup.add(agvTop);
+
+            const agvCargo = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.72, 0.78), crateMats.emerald);
+            agvCargo.position.y = 0.88;
+            agvCargo.castShadow = true;
+            agvGroup.add(agvCargo);
+
+            const agvLight = new THREE.PointLight(0xf59e0b, 0.65, 4.5);
+            agvLight.position.set(0.85, 0.3, 0);
+            agvGroup.add(agvLight);
+
+            scene.add(agvGroup);
+
+            // 7. PAKET KARDUS 3D BERJALAN DI ATAS CONVEYOR
+            const hudCard = document.getElementById('scanCard');
+            const hudTitle = document.getElementById('hudTitle');
+            const hudSub = document.getElementById('hudSub');
+            const scanCountEl = document.getElementById('scanCount');
+
+            const catalog = [
+                { mat: crateMats.amber, title: 'Kertas A4 80gsm', sub: 'BRG001 • Jalur Rak A1', size: [0.95, 0.82, 0.92], t: 0.05 },
+                { mat: crateMats.emerald, title: 'Tinta Printer Hitam', sub: 'BRG002 • Jalur Rak B2', size: [0.88, 0.76, 0.86], t: 0.38 },
+                { mat: crateMats.blue, title: 'Kardus Packing Besar', sub: 'BRG003 • Jalur Rak C1', size: [1.02, 0.88, 0.96], t: 0.71 }
+            ];
+
+            catalog.forEach(item => {
+                const mesh = new THREE.Mesh(
+                    new THREE.BoxGeometry(item.size[0], item.size[1], item.size[2]),
+                    item.mat
+                );
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                mesh.position.y = 1.2 + item.size[1] / 2;
+                scene.add(mesh);
+                item.mesh = mesh;
+                item.scanned = false;
+            });
+
+            // 8. PARTIKEL AMBIENT 3D MELAYANG
+            const pCount = 95;
+            const pPos = new Float32Array(pCount * 3);
+            for (let i = 0; i < pCount; i++) {
+                pPos[i * 3] = (Math.random() - 0.5) * 20;
+                pPos[i * 3 + 1] = 0.6 + Math.random() * 6.5;
+                pPos[i * 3 + 2] = (Math.random() - 0.5) * 14;
+            }
+            const pGeo = new THREE.BufferGeometry();
+            pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+            const particles = new THREE.Points(
+                pGeo,
+                new THREE.PointsMaterial({ color: 0x34d399, size: 0.075, transparent: true, opacity: 0.55 })
+            );
+            scene.add(particles);
+
+            // 9. KONTROL KAMERA INTERAKTIF (DRAG-TO-ORBIT + 3 PRESET)
+            let camMode = 'iso';
+            const camState = {
+                theta: 0.62,
+                phi: 0.54,
+                radius: 13.2,
+                targetTheta: 0.62,
+                targetPhi: 0.54,
+                targetRadius: 13.2,
+                lookX: 0,
+                lookY: 1.35,
+                lookZ: -0.4,
+                targetLookX: 0,
+                targetLookY: 1.35,
+                targetLookZ: -0.4
+            };
+
+            const presets = {
+                iso:     { theta: 0.62, phi: 0.54, radius: 13.2, lx: 0,   ly: 1.35, lz: -0.4 },
+                orbit:   { theta: 0.62, phi: 0.48, radius: 13.8, lx: 0,   ly: 1.4,  lz: -0.6 },
+                scanner: { theta: 0.34, phi: 0.32, radius: 6.4,  lx: 0.2, ly: 1.65, lz: 0.0  }
+            };
+
+            document.querySelectorAll('.cam-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.cam-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    camMode = btn.dataset.cam;
+                    const p = presets[camMode] || presets.iso;
+                    camState.targetPhi = p.phi;
+                    camState.targetRadius = p.radius;
+                    camState.targetLookX = p.lx;
+                    camState.targetLookY = p.ly;
+                    camState.targetLookZ = p.lz;
+                    if (camMode !== 'orbit') camState.targetTheta = p.theta;
+                });
+            });
+
+            let isDragging = false;
+            let prevX = 0;
+            let prevY = 0;
+
+            canvas.addEventListener('pointerdown', (e) => {
+                isDragging = true;
+                prevX = e.clientX;
+                prevY = e.clientY;
+                if (camMode === 'orbit') {
+                    camMode = 'iso';
+                    document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b.dataset.cam === 'iso'));
+                }
+            });
+            window.addEventListener('pointerup', () => { isDragging = false; });
+            window.addEventListener('pointermove', (e) => {
+                if (!isDragging) return;
+                const dx = e.clientX - prevX;
+                const dy = e.clientY - prevY;
+                prevX = e.clientX;
+                prevY = e.clientY;
+                camState.targetTheta -= dx * 0.0065;
+                camState.targetPhi = Math.max(0.18, Math.min(1.18, camState.targetPhi + dy * 0.005));
+            });
+
+            // 10. ANIMATION LOOP 60FPS
+            let count = 128;
+            let sonarProgress = 1;
+            const clock = new THREE.Clock();
+
+            function animate() {
+                requestAnimationFrame(animate);
+                const dt = Math.min(clock.getDelta(), 0.05);
+                const elapsed = clock.getElapsedTime();
+
+                // Putar rol conveyor
+                rollers.forEach(r => { r.rotation.z -= dt * 3.8; });
+
+                // Gerakkan paket di atas conveyor & cek gerbang scanner (x = 0)
+                let scanningNow = false;
+                catalog.forEach(item => {
+                    item.t += dt * 0.135;
+                    if (item.t >= 1) {
+                        item.t -= 1;
+                        item.scanned = false;
+                    }
+                    const x = -6.1 + item.t * 12.2;
+                    item.mesh.position.x = x;
+
+                    // Efek masuk & keluar halus di ujung conveyor
+                    const edge = Math.min(item.t / 0.1, (1 - item.t) / 0.1, 1);
+                    const s = Math.max(0.01, edge);
+                    item.mesh.scale.set(s, s, s);
+                    item.mesh.position.y = 1.2 + (item.size[1] * s) / 2;
+
+                    if (Math.abs(x) < 0.72) {
+                        scanningNow = true;
+                        if (!item.scanned) {
+                            item.scanned = true;
+                            count++;
+                            scanCountEl.textContent = count;
+                            hudTitle.textContent = item.title;
+                            hudSub.textContent = item.sub;
+                            hudCard.classList.add('flash');
+                            setTimeout(() => hudCard.classList.remove('flash'), 420);
+                            sonarProgress = 0;
+                        }
+                    }
+                });
+
+                // Efek laser scanner & cahaya hijau dinamis
+                laserMat.opacity = THREE.MathUtils.lerp(laserMat.opacity, scanningNow ? 0.56 : 0.14, dt * 10);
+                scanLight.intensity = THREE.MathUtils.lerp(scanLight.intensity, scanningNow ? 2.6 : 0.55, dt * 10);
+                ledMat.color.setHex(scanningNow ? 0x34d399 : 0x334155);
+
+                // Gelombang sonar 3D
+                if (sonarProgress < 1) {
+                    sonarProgress = Math.min(1, sonarProgress + dt * 1.5);
+                    const scale = 0.6 + sonarProgress * 2.8;
+                    sonarRing.scale.set(scale, scale, 1);
+                    ringMat.opacity = (1 - sonarProgress) * 0.75;
+                } else {
+                    ringMat.opacity = 0;
+                }
+
+                // Lengan robotik 3D bergerak halus mengarah ke paket yang lewat
+                robotTurret.rotation.y = Math.sin(elapsed * 1.1) * 0.35 + (scanningNow ? -0.22 : 0);
+                armPivot.rotation.x = 0.22 + Math.sin(elapsed * 1.7) * 0.12 + (scanningNow ? 0.18 : 0);
+                elbowPivot.rotation.x = 0.35 + Math.cos(elapsed * 1.7) * 0.15;
+
+                // Robot AGV melaju bolak-balik di jalur lantai
+                const agvWave = Math.sin(elapsed * 0.65);
+                agvGroup.position.x = agvWave * 4.4;
+                agvGroup.rotation.y = Math.cos(elapsed * 0.65) >= 0 ? 0 : Math.PI;
+
+                // Partikel melayang pelan
+                particles.rotation.y = elapsed * 0.04;
+
+                // Update posisi kamera mulus
+                if (camMode === 'orbit' && !isDragging) {
+                    camState.targetTheta += dt * 0.22;
+                } else if (camMode === 'iso' && !isDragging) {
+                    camState.targetTheta = presets.iso.theta + Math.sin(elapsed * 0.35) * 0.06;
+                }
+
+                const damp = Math.min(1, dt * 4.5);
+                camState.theta += (camState.targetTheta - camState.theta) * damp;
+                camState.phi += (camState.targetPhi - camState.phi) * damp;
+                camState.radius += (camState.targetRadius - camState.radius) * damp;
+                camState.lookX += (camState.targetLookX - camState.lookX) * damp;
+                camState.lookY += (camState.targetLookY - camState.lookY) * damp;
+                camState.lookZ += (camState.targetLookZ - camState.lookZ) * damp;
+
+                camera.position.x = camState.lookX + camState.radius * Math.cos(camState.phi) * Math.sin(camState.theta);
+                camera.position.y = camState.lookY + camState.radius * Math.sin(camState.phi);
+                camera.position.z = camState.lookZ + camState.radius * Math.cos(camState.phi) * Math.cos(camState.theta);
+                camera.lookAt(camState.lookX, camState.lookY, camState.lookZ);
+
+                renderer.render(scene, camera);
+            }
+
+            animate();
+
+            // Responsif saat ukuran layar berubah
+            const ro = new ResizeObserver(() => {
+                const w = panel.clientWidth;
+                const h = panel.clientHeight;
+                if (w > 0 && h > 0) {
+                    camera.aspect = w / h;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(w, h);
+                }
+            });
+            ro.observe(panel);
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+</main>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        function updateClock() {
+            const el = document.getElementById('liveClock');
+            if (el) {
+                el.textContent = new Date().toLocaleTimeString('id-ID', {
+                    timeZone: 'Asia/Jakarta', hour12: false
+                }) + ' WIB';
+            }
+        }
+        updateClock();
+        setInterval(updateClock, 1000);
+
+        // Helper pencarian tabel generik
+        document.querySelectorAll('[data-search-target]').forEach(input => {
+            input.addEventListener('input', function () {
+                const q = this.value.toLowerCase();
+                const tableId = this.dataset.searchTarget;
+                document.querySelectorAll('#' + tableId + ' tbody tr').forEach(tr => {
+                    tr.style.display = tr.textContent.toLowerCase().includes(q) ? '' : 'none';
+                });
+            });
+        });
+
+        // Helper tutup modal
+        document.querySelectorAll('[data-close-modal]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const modal = btn.closest('.modal-backdrop');
+                if (modal) modal.classList.remove('open');
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= pageTitle %> — SIMGUD</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --sidebar-bg: #090D16;
+            --sidebar-hover: rgba(255, 255, 255, 0.06);
+            --sidebar-border: rgba(255, 255, 255, 0.08);
+            --canvas: #F4F6F9;
+            --card: #FFFFFF;
+            --border: #E2E8F0;
+            --ink: #0F172A;
+            --muted: #64748B;
+            --emerald: #10B981;
+            --amber: #F59E0B;
+            --crimson: #EF4444;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--canvas);
+            color: var(--ink);
+            display: flex;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: 264px;
+            background: var(--sidebar-bg);
+            color: #E2E8F0;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: fixed;
+            inset: 0 auto 0 0;
+            border-right: 1px solid var(--sidebar-border);
+            z-index: 20;
+        }
+        .sb-top { padding: 22px 18px; overflow-y: auto; }
+        .sb-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 6px 20px;
+            border-bottom: 1px solid var(--sidebar-border);
+            margin-bottom: 20px;
+        }
+        .sb-logo {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #10B981, #059669);
+            color: #04130D;
+            display: grid;
+            place-items: center;
+        }
+        .sb-brand-name {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 18px;
+            font-weight: 700;
+            color: #FFFFFF;
+            letter-spacing: -0.02em;
+        }
+        .sb-role-tag {
+            font-size: 11px;
+            color: #94A3B8;
+            margin-top: 1px;
+        }
+        .nav-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10.5px;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: #64748B;
+            padding: 0 10px;
+            margin: 14px 0 8px;
+        }
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            color: #94A3B8;
+            text-decoration: none;
+            font-size: 13.5px;
+            font-weight: 500;
+            margin-bottom: 4px;
+            transition: all 0.18s ease;
+        }
+        .nav-link:hover {
+            background: var(--sidebar-hover);
+            color: #FFFFFF;
+        }
+        .nav-link.active {
+            background: rgba(16, 185, 129, 0.14);
+            color: #34D399;
+            border: 1px solid rgba(16, 185, 129, 0.25);
+        }
+
+        .sb-bottom {
+            padding: 16px 18px;
+            border-top: 1px solid var(--sidebar-border);
+        }
+        .user-mini {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            margin-bottom: 14px;
+        }
+        .user-avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: #1E293B;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            display: grid;
+            place-items: center;
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            color: #34D399;
+            flex-shrink: 0;
+        }
+        .user-mini-name { font-size: 13.5px; font-weight: 600; color: #F8FAFC; }
+        .user-mini-role { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #94A3B8; }
+        .sb-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .sb-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 8px 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.18s ease;
+        }
+        .sb-btn-lock { background: rgba(245, 158, 11, 0.14); color: #FBBF24; border: 1px solid rgba(245, 158, 11, 0.25); }
+        .sb-btn-lock:hover { background: rgba(245, 158, 11, 0.25); }
+        .sb-btn-out { background: rgba(239, 68, 68, 0.14); color: #FCA5A5; border: 1px solid rgba(239, 68, 68, 0.25); }
+        .sb-btn-out:hover { background: rgba(239, 68, 68, 0.25); }
+
+        /* MAIN AREA */
+        .main { margin-left: 264px; flex: 1; display: flex; flex-direction: column; min-width: 0; }
+        .topbar {
+            height: 68px;
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            padding: 0 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        .topbar-left h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 19px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+        .topbar-left p { font-size: 12.5px; color: var(--muted); }
+        .topbar-right { display: flex; align-items: center; gap: 10px; }
+        .status-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 7px 12px;
+            border-radius: 999px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11.5px;
+            background: #F1F5F9;
+            border: 1px solid var(--border);
+            color: #334155;
+        }
+
+        .content { padding: 26px 32px 48px; max-width: 1400px; width: 100%; }
+
+        /* ALERTS */
+        .alert {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 13px 16px;
+            border-radius: 11px;
+            font-size: 13.5px;
+            margin-bottom: 20px;
+        }
+        .alert-success { background: #ECFDF5; border: 1px solid #A7F3D0; color: #065F46; }
+        .alert-error { background: #FEF2F2; border: 1px solid #FECACA; color: #991B1B; }
+
+        /* PANELS & CARDS */
+        .grid-2 { display: grid; grid-template-columns: 360px 1fr; gap: 22px; align-items: start; }
+        .panel {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            overflow: hidden;
+            margin-bottom: 22px;
+        }
+        .panel-header {
+            padding: 18px 22px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .panel-title { font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 700; }
+        .panel-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+        .panel-body { padding: 20px 22px; }
+
+        /* FORMS */
+        .form-group { margin-bottom: 15px; }
+        .form-group label {
+            display: block;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 6px;
+        }
+        .form-control {
+            width: 100%;
+            height: 41px;
+            padding: 0 12px;
+            border: 1.5px solid var(--border);
+            border-radius: 9px;
+            font-family: inherit;
+            font-size: 13.5px;
+            color: var(--ink);
+            background: #F8FAFC;
+            transition: all 0.16s ease;
+        }
+        textarea.form-control { height: auto; padding: 10px 12px; resize: vertical; }
+        .form-control:focus {
+            outline: none;
+            background: #FFFFFF;
+            border-color: #0F172A;
+            box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.08);
+        }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+        /* BUTTONS */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            height: 40px;
+            padding: 0 16px;
+            border-radius: 9px;
+            border: none;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.16s ease;
+        }
+        .btn-primary { background: #0F172A; color: #FFFFFF; }
+        .btn-primary:hover { background: #1E293B; }
+        .btn-emerald { background: #10B981; color: #04130D; }
+        .btn-emerald:hover { background: #059669; color: #FFFFFF; }
+        .btn-ghost { background: #F1F5F9; color: #334155; border: 1px solid var(--border); }
+        .btn-ghost:hover { background: #E2E8F0; }
+        .btn-sm { height: 31px; padding: 0 10px; font-size: 12px; border-radius: 7px; }
+        .btn-warn { background: #FEF3C7; color: #B45309; }
+        .btn-warn:hover { background: #FDE68A; }
+        .btn-danger { background: #FEF2F2; color: #B91C1C; }
+        .btn-danger:hover { background: #FEE2E2; }
+        .btn-success-soft { background: #ECFDF5; color: #047857; }
+        .btn-success-soft:hover { background: #D1FAE5; }
+        .btn-full { width: 100%; }
+
+        /* TABLE */
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--muted);
+            background: #F8FAFC;
+            padding: 12px 18px;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+        td {
+            padding: 13px 18px;
+            border-bottom: 1px solid #F1F5F9;
+            font-size: 13.5px;
+            vertical-align: middle;
+        }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: #F8FAFC; }
+
+        .code-pill {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 4px 8px;
+            border-radius: 6px;
+            background: #F1F5F9;
+            color: #0F172A;
+        }
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 9px;
+            border-radius: 999px;
+            font-size: 11.5px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .badge-green { background: #ECFDF5; color: #047857; }
+        .badge-amber { background: #FEF3C7; color: #B45309; }
+        .badge-red { background: #FEF2F2; color: #B91C1C; }
+        .badge-slate { background: #F1F5F9; color: #334155; }
+        .badge-blue { background: #EFF6FF; color: #1D4ED8; }
+
+        .actions-cell { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .inline-form { display: inline; }
+
+        /* SEARCH */
+        .search-box { position: relative; }
+        .search-box input {
+            height: 36px;
+            width: 220px;
+            padding: 0 12px 0 34px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: #F8FAFC;
+            font-family: inherit;
+            font-size: 12.5px;
+            outline: none;
+        }
+        .search-box input:focus { background: #FFFFFF; border-color: #0F172A; }
+        .search-box i {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94A3B8;
+        }
+
+        /* MODAL */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(9, 13, 22, 0.62);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 50;
+        }
+        .modal-backdrop.open { display: flex; }
+        .modal-card {
+            width: 100%;
+            max-width: 480px;
+            background: #FFFFFF;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+            overflow: hidden;
+        }
+        .modal-head {
+            padding: 18px 22px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .modal-head h3 { font-family: 'Space Grotesk', sans-serif; font-size: 17px; }
+        .modal-close {
+            background: none;
+            border: none;
+            color: #64748B;
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 6px;
+        }
+        .modal-close:hover { background: #F1F5F9; color: #0F172A; }
+        .modal-body { padding: 20px 22px; }
+        .modal-foot {
+            padding: 14px 22px;
+            background: #F8FAFC;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        /* TERMINAL LOG PREVIEW */
+        .log-terminal {
+            background: #090D16;
+            color: #CBD5E1;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            line-height: 1.65;
+            padding: 18px 20px;
+            max-height: 360px;
+            overflow: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        @media (max-width: 1080px) {
+            .grid-2 { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="sb-top">
+            <div class="sb-brand">
+                <div class="sb-logo">
+                    <i data-lucide="boxes" width="20" height="20"></i>
+                </div>
+                <div>
+                    <div class="sb-brand-name">SIMGUD</div>
+                    <div class="sb-role-tag"><%= user.role %></div>
+                </div>
+            </div>
+
+            <div class="nav-label">Menu Utama</div>
+            <% if (user.role === 'Admin') { %>
+                <a href="/admin/dashboard" class="nav-link <%= activeMenu === 'dashboard' ? 'active' : '' %>">
+                    <i data-lucide="layout-dashboard" width="17" height="17"></i> Beranda Admin
+                </a>
+                <div class="nav-label">Manajemen Master</div>
+                <a href="/admin/users" class="nav-link <%= activeMenu === 'users' ? 'active' : '' %>">
+                    <i data-lucide="users" width="17" height="17"></i> Data Pengguna
+                </a>
+                <a href="/admin/suppliers" class="nav-link <%= activeMenu === 'suppliers' ? 'active' : '' %>">
+                    <i data-lucide="truck" width="17" height="17"></i> Data Supplier
+                </a>
+                <a href="/admin/items" class="nav-link <%= activeMenu === 'items' ? 'active' : '' %>">
+                    <i data-lucide="package" width="17" height="17"></i> Master Barang
+                </a>
+                <div class="nav-label">Kontrol Sistem</div>
+                <a href="/admin/settings" class="nav-link <%= activeMenu === 'settings' ? 'active' : '' %>">
+                    <i data-lucide="sliders-horizontal" width="17" height="17"></i> Pengaturan Akses
+                </a>
+                <a href="/admin/logs" class="nav-link <%= activeMenu === 'logs' ? 'active' : '' %>">
+                    <i data-lucide="scroll-text" width="17" height="17"></i> Log Aktivitas
+                </a>
+            <% } else if (user.role === 'Staf Gudang') { %>
+                <a href="/staf/dashboard" class="nav-link <%= activeMenu === 'dashboard' ? 'active' : '' %>">
+                    <i data-lucide="layout-dashboard" width="17" height="17"></i> Beranda Gudang
+                </a>
+                <div class="nav-label">Operasional Stok</div>
+                <a href="/staf/transactions/in" class="nav-link <%= activeMenu === 'in' ? 'active' : '' %>">
+                    <i data-lucide="arrow-down-to-line" width="17" height="17"></i> Barang Masuk
+                </a>
+                <a href="/staf/transactions/out" class="nav-link <%= activeMenu === 'out' ? 'active' : '' %>">
+                    <i data-lucide="arrow-up-from-line" width="17" height="17"></i> Barang Keluar
+                </a>
+                <a href="/staf/transactions/return" class="nav-link <%= activeMenu === 'return' ? 'active' : '' %>">
+                    <i data-lucide="rotate-ccw" width="17" height="17"></i> Retur Barang
+                </a>
+            <% } else { %>
+                <a href="/manajer/dashboard" class="nav-link <%= activeMenu === 'dashboard' ? 'active' : '' %>">
+                    <i data-lucide="layout-dashboard" width="17" height="17"></i> Ringkasan Eksekutif
+                </a>
+                <div class="nav-label">Laporan &amp; Audit</div>
+                <a href="/manajer/reports" class="nav-link <%= activeMenu === 'reports' ? 'active' : '' %>">
+                    <i data-lucide="bar-chart-3" width="17" height="17"></i> Laporan Transaksi
+                </a>
+                <a href="/manajer/logs" class="nav-link <%= activeMenu === 'logs' ? 'active' : '' %>">
+                    <i data-lucide="file-search" width="17" height="17"></i> Riwayat Aktivitas
+                </a>
+            <% } %>
+        </div>
+
+        <div class="sb-bottom">
+            <div class="user-mini">
+                <div class="user-avatar"><%= user.nama.charAt(0).toUpperCase() %></div>
+                <div>
+                    <div class="user-mini-name"><%= user.nama %></div>
+                    <div class="user-mini-role">@<%= user.username %> • <%= user.role %></div>
+                </div>
+            </div>
+            <div class="sb-actions">
+                <a href="/lock" class="sb-btn sb-btn-lock">
+                    <i data-lucide="lock" width="14" height="14"></i> Lock
+                </a>
+                <a href="/logout" class="sb-btn sb-btn-out">
+                    <i data-lucide="log-out" width="14" height="14"></i> Keluar
+                </a>
+            </div>
+        </div>
+    </aside>
+
+    <div class="main">
+        <header class="topbar">
+            <div class="topbar-left">
+                <h1><%= pageTitle %></h1>
+                <p><%= pageSubtitle %></p>
+            </div>
+            <div class="topbar-right">
+                <div class="status-chip">
+                    <i data-lucide="clock" width="14" height="14"></i>
+                    <span id="liveClock">--:--:-- WIB</span>
+                </div>
+            </div>
+        </header>
+
+        <main class="content">
+            <% if (typeof success !== 'undefined' && success) { %>
+                <div class="alert alert-success">
+                    <i data-lucide="check-circle-2" width="18" height="18"></i>
+                    <span><%= success %></span>
+                </div>
+            <% } %>
+            <% if (typeof error !== 'undefined' && error) { %>
+                <div class="alert alert-error">
+                    <i data-lucide="alert-circle" width="18" height="18"></i>
+                    <span><%= error %></span>
+                </div>
+            <% } %>

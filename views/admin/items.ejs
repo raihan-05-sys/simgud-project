@@ -1,0 +1,576 @@
+<%- include('../partials/header') %>
+
+<style>
+    .field-error {
+        display: none;
+        margin-top: 6px;
+        font-size: 12px;
+        font-weight: 500;
+        color: #DC2626;
+    }
+    .field-error.show {
+        display: block;
+    }
+    .form-control.is-invalid {
+        border-color: #DC2626 !important;
+        background-color: #FEF2F2 !important;
+    }
+    .field-hint {
+        margin-top: 5px;
+        font-size: 11.5px;
+        color: #64748B;
+    }
+</style>
+
+<div class="grid-2">
+    <section class="panel">
+        <div class="panel-header">
+            <div>
+                <div class="panel-title">Tambah Master Barang</div>
+                <div class="panel-sub">Input SKU baru ke katalog gudang</div>
+            </div>
+        </div>
+        <div class="panel-body">
+            <form id="addItemForm" action="/admin/items/add" method="POST" autocomplete="off" novalidate>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="kode_barang">Kode SKU <span style="color:#DC2626">*</span></label>
+                        <input
+                            type="text"
+                            id="kode_barang"
+                            name="kode_barang"
+                            class="form-control"
+                            minlength="2"
+                            maxlength="30"
+                            placeholder="BRG004"
+                            style="text-transform:uppercase;"
+                            required
+                        >
+                        <div class="field-hint">2–30 karakter tanpa spasi.</div>
+                        <div class="field-error" id="errAddKode"></div>
+                    </div>
+                    <div class="form-group">
+                        <label for="kategori">Kategori <span style="color:#DC2626">*</span></label>
+                        <input
+                            type="text"
+                            id="kategori"
+                            name="kategori"
+                            class="form-control"
+                            minlength="2"
+                            maxlength="60"
+                            placeholder="ATK / Kemasan"
+                            required
+                        >
+                        <div class="field-error" id="errAddKategori"></div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="nama_barang">Nama Barang <span style="color:#DC2626">*</span></label>
+                    <input
+                        type="text"
+                        id="nama_barang"
+                        name="nama_barang"
+                        class="form-control"
+                        minlength="2"
+                        maxlength="120"
+                        placeholder="Lakban Bening 48mm"
+                        required
+                    >
+                    <div class="field-error" id="errAddNama"></div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="stok">Stok Awal <span style="color:#DC2626">*</span></label>
+                        <input
+                            type="number"
+                            id="stok"
+                            name="stok"
+                            class="form-control"
+                            min="0"
+                            max="2000000000"
+                            step="1"
+                            inputmode="numeric"
+                            value="0"
+                            required
+                        >
+                        <div class="field-error" id="errAddStok"></div>
+                    </div>
+                    <div class="form-group">
+                        <label for="stok_minimum">Stok Minimum <span style="color:#DC2626">*</span></label>
+                        <input
+                            type="number"
+                            id="stok_minimum"
+                            name="stok_minimum"
+                            class="form-control"
+                            min="0"
+                            max="1000000"
+                            step="1"
+                            inputmode="numeric"
+                            value="5"
+                            required
+                        >
+                        <div class="field-error" id="errAddMin"></div>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="satuan">Satuan <span style="color:#DC2626">*</span></label>
+                        <input
+                            type="text"
+                            id="satuan"
+                            name="satuan"
+                            class="form-control"
+                            minlength="1"
+                            maxlength="30"
+                            placeholder="Pcs / Rim / Box"
+                            required
+                        >
+                        <div class="field-error" id="errAddSatuan"></div>
+                    </div>
+                    <div class="form-group">
+                        <label for="supplier_id">Supplier</label>
+                        <select id="supplier_id" name="supplier_id" class="form-control">
+                            <option value="">-- Pilih Supplier --</option>
+                            <% suppliers.forEach(s => { %>
+                                <option value="<%= s.id %>"><%= s.nama_supplier %></option>
+                            <% }) %>
+                        </select>
+                        <div class="field-error" id="errAddSupplier"></div>
+                    </div>
+                </div>
+
+                <button type="submit" id="btnAddItem" class="btn btn-primary btn-full">
+                    <i data-lucide="package-plus" width="16" height="16"></i>
+                    <span id="btnAddItemText">Simpan Barang</span>
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-header">
+            <div>
+                <div class="panel-title">Katalog Inventaris</div>
+                <div class="panel-sub">Total <%= items.length %> jenis barang terdaftar</div>
+            </div>
+            <div class="search-box">
+                <i data-lucide="search" width="14" height="14"></i>
+                <input type="text" data-search-target="itemsTable" placeholder="Cari SKU / barang...">
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table id="itemsTable">
+                <thead>
+                    <tr>
+                        <th>SKU</th>
+                        <th>Barang</th>
+                        <th>Stok / Min</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% if (items.length === 0) { %>
+                        <tr>
+                            <td colspan="4" style="text-align:center;color:#64748B;padding:28px;">
+                                Belum ada master barang yang terdaftar.
+                            </td>
+                        </tr>
+                    <% } %>
+                    <% items.forEach(item => {
+                        const isLow = item.stok <= item.stok_minimum;
+                    %>
+                    <tr>
+                        <td><span class="code-pill"><%= item.kode_barang %></span></td>
+                        <td>
+                            <div style="font-weight:600;"><%= item.nama_barang %></div>
+                            <div style="font-size:12px;color:#64748B;"><%= item.kategori %> • <%= item.nama_supplier || 'Tanpa Supplier' %></div>
+                        </td>
+                        <td>
+                            <div style="font-family:'JetBrains Mono',monospace;font-weight:600;">
+                                <%= item.stok %> <%= item.satuan %>
+                            </div>
+                            <span class="badge <%= isLow ? 'badge-amber' : 'badge-green' %>" style="margin-top:4px;">
+                                Min: <%= item.stok_minimum %>
+                            </span>
+                        </td>
+                        <td>
+                            <div class="actions-cell">
+                                <button
+                                    type="button"
+                                    class="btn btn-sm btn-ghost btn-edit-item"
+                                    data-id="<%= item.id %>"
+                                    data-kode="<%= item.kode_barang %>"
+                                    data-nama="<%= item.nama_barang %>"
+                                    data-kategori="<%= item.kategori %>"
+                                    data-satuan="<%= item.satuan %>"
+                                    data-stok="<%= item.stok %>"
+                                    data-min="<%= item.stok_minimum %>"
+                                    data-supplier="<%= item.supplier_id || '' %>"
+                                >Edit</button>
+                                <form
+                                    action="/admin/items/delete/<%= item.id %>"
+                                    method="POST"
+                                    class="inline-form delete-item-form"
+                                    data-kode="<%= item.kode_barang %>"
+                                    data-nama="<%= item.nama_barang %>"
+                                >
+                                    <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    <% }) %>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<!-- MODAL EDIT BARANG -->
+<div class="modal-backdrop" id="editItemModal">
+    <div class="modal-card">
+        <div class="modal-head">
+            <h3>Edit Master Barang</h3>
+            <button type="button" class="modal-close" data-close-modal><i data-lucide="x" width="18" height="18"></i></button>
+        </div>
+        <form id="editItemForm" method="POST" autocomplete="off" novalidate>
+            <div class="modal-body">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="eiKode">Kode SKU <span style="color:#DC2626">*</span></label>
+                        <input
+                            type="text"
+                            id="eiKode"
+                            name="kode_barang"
+                            class="form-control"
+                            minlength="2"
+                            maxlength="30"
+                            style="text-transform:uppercase;"
+                            required
+                        >
+                        <div class="field-error" id="errEditKode"></div>
+                    </div>
+                    <div class="form-group">
+                        <label for="eiKategori">Kategori <span style="color:#DC2626">*</span></label>
+                        <input
+                            type="text"
+                            id="eiKategori"
+                            name="kategori"
+                            class="form-control"
+                            minlength="2"
+                            maxlength="60"
+                            required
+                        >
+                        <div class="field-error" id="errEditKategori"></div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="eiNama">Nama Barang <span style="color:#DC2626">*</span></label>
+                    <input
+                        type="text"
+                        id="eiNama"
+                        name="nama_barang"
+                        class="form-control"
+                        minlength="2"
+                        maxlength="120"
+                        required
+                    >
+                    <div class="field-error" id="errEditNama"></div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="eiStok">Stok Saat Ini <span style="color:#DC2626">*</span></label>
+                        <input
+                            type="number"
+                            id="eiStok"
+                            name="stok"
+                            class="form-control"
+                            min="0"
+                            max="2000000000"
+                            step="1"
+                            inputmode="numeric"
+                            required
+                        >
+                        <div class="field-error" id="errEditStok"></div>
+                    </div>
+                    <div class="form-group">
+                        <label for="eiMin">Stok Minimum <span style="color:#DC2626">*</span></label>
+                        <input
+                            type="number"
+                            id="eiMin"
+                            name="stok_minimum"
+                            class="form-control"
+                            min="0"
+                            max="1000000"
+                            step="1"
+                            inputmode="numeric"
+                            required
+                        >
+                        <div class="field-error" id="errEditMin"></div>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="eiSatuan">Satuan <span style="color:#DC2626">*</span></label>
+                        <input
+                            type="text"
+                            id="eiSatuan"
+                            name="satuan"
+                            class="form-control"
+                            minlength="1"
+                            maxlength="30"
+                            required
+                        >
+                        <div class="field-error" id="errEditSatuan"></div>
+                    </div>
+                    <div class="form-group">
+                        <label for="eiSupplier">Supplier</label>
+                        <select id="eiSupplier" name="supplier_id" class="form-control">
+                            <option value="">-- Pilih Supplier --</option>
+                            <% suppliers.forEach(s => { %>
+                                <option value="<%= s.id %>"><%= s.nama_supplier %></option>
+                            <% }) %>
+                        </select>
+                        <div class="field-error" id="errEditSupplier"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-ghost" data-close-modal>Batal</button>
+                <button type="submit" id="btnEditItem" class="btn btn-primary">
+                    <span id="btnEditItemText">Simpan Perubahan</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    const MAX_STOK = 2000000000;
+    const MAX_STOK_MIN = 1000000;
+
+    function setFieldError(inputEl, errEl, message) {
+        if (message) {
+            inputEl.classList.add('is-invalid');
+            errEl.textContent = message;
+            errEl.classList.add('show');
+            return false;
+        }
+        inputEl.classList.remove('is-invalid');
+        errEl.textContent = '';
+        errEl.classList.remove('show');
+        return true;
+    }
+
+    function attachItemValidation(cfg) {
+        function validateKode() {
+            const raw = cfg.kode.value;
+            const val = raw.trim().toUpperCase();
+            if (!val) {
+                return setFieldError(cfg.kode, cfg.errKode, 'Kode SKU wajib diisi.');
+            }
+            if (/\s/.test(raw.trim())) {
+                return setFieldError(cfg.kode, cfg.errKode, 'Kode SKU tidak boleh mengandung spasi.');
+            }
+            if (!/^[A-Z0-9._-]{2,30}$/.test(val)) {
+                return setFieldError(
+                    cfg.kode,
+                    cfg.errKode,
+                    'Kode SKU harus 2–30 karakter (huruf, angka, titik, -, atau _).'
+                );
+            }
+            return setFieldError(cfg.kode, cfg.errKode, '');
+        }
+
+        function validateKategori() {
+            const val = cfg.kategori.value.trim();
+            if (!val) {
+                return setFieldError(cfg.kategori, cfg.errKategori, 'Kategori wajib diisi.');
+            }
+            if (val.length < 2 || val.length > 60) {
+                return setFieldError(cfg.kategori, cfg.errKategori, 'Kategori harus 2–60 karakter.');
+            }
+            return setFieldError(cfg.kategori, cfg.errKategori, '');
+        }
+
+        function validateNama() {
+            const val = cfg.nama.value.trim();
+            if (!val) {
+                return setFieldError(cfg.nama, cfg.errNama, 'Nama barang wajib diisi.');
+            }
+            if (val.length < 2 || val.length > 120) {
+                return setFieldError(cfg.nama, cfg.errNama, 'Nama barang harus 2–120 karakter.');
+            }
+            return setFieldError(cfg.nama, cfg.errNama, '');
+        }
+
+        function validateStok() {
+            const raw = cfg.stok.value.trim();
+            if (raw === '') {
+                return setFieldError(cfg.stok, cfg.errStok, 'Stok wajib diisi.');
+            }
+            if (!/^\d+$/.test(raw)) {
+                return setFieldError(cfg.stok, cfg.errStok, 'Masukkan bilangan bulat 0 atau lebih (tanpa minus/desimal).');
+            }
+            const num = Number(raw);
+            if (num > MAX_STOK) {
+                return setFieldError(cfg.stok, cfg.errStok, 'Nilai stok melebihi batas maksimal sistem.');
+            }
+            return setFieldError(cfg.stok, cfg.errStok, '');
+        }
+
+        function validateMin() {
+            const raw = cfg.min.value.trim();
+            if (raw === '') {
+                return setFieldError(cfg.min, cfg.errMin, 'Stok minimum wajib diisi.');
+            }
+            if (!/^\d+$/.test(raw)) {
+                return setFieldError(cfg.min, cfg.errMin, 'Masukkan bilangan bulat 0 atau lebih (tanpa minus/desimal).');
+            }
+            const num = Number(raw);
+            if (num > MAX_STOK_MIN) {
+                return setFieldError(cfg.min, cfg.errMin, 'Stok minimum maksimal 1.000.000.');
+            }
+            return setFieldError(cfg.min, cfg.errMin, '');
+        }
+
+        function validateSatuan() {
+            const val = cfg.satuan.value.trim();
+            if (!val) {
+                return setFieldError(cfg.satuan, cfg.errSatuan, 'Satuan wajib diisi.');
+            }
+            if (val.length > 30) {
+                return setFieldError(cfg.satuan, cfg.errSatuan, 'Satuan maksimal 30 karakter.');
+            }
+            return setFieldError(cfg.satuan, cfg.errSatuan, '');
+        }
+
+        function validateSupplier() {
+            const val = cfg.supplier.value.trim();
+            if (val !== '' && !/^\d+$/.test(val)) {
+                return setFieldError(cfg.supplier, cfg.errSupplier, 'Pilihan supplier tidak valid.');
+            }
+            return setFieldError(cfg.supplier, cfg.errSupplier, '');
+        }
+
+        function resetValidation() {
+            setFieldError(cfg.kode, cfg.errKode, '');
+            setFieldError(cfg.kategori, cfg.errKategori, '');
+            setFieldError(cfg.nama, cfg.errNama, '');
+            setFieldError(cfg.stok, cfg.errStok, '');
+            setFieldError(cfg.min, cfg.errMin, '');
+            setFieldError(cfg.satuan, cfg.errSatuan, '');
+            setFieldError(cfg.supplier, cfg.errSupplier, '');
+            cfg.btn.disabled = false;
+            cfg.btn.style.opacity = '1';
+            cfg.btnText.textContent = cfg.defaultLabel;
+        }
+
+        cfg.kode.addEventListener('input', validateKode);
+        cfg.kategori.addEventListener('input', validateKategori);
+        cfg.nama.addEventListener('input', validateNama);
+        cfg.stok.addEventListener('input', validateStok);
+        cfg.min.addEventListener('input', validateMin);
+        cfg.satuan.addEventListener('input', validateSatuan);
+        cfg.supplier.addEventListener('change', validateSupplier);
+
+        cfg.form.addEventListener('submit', function (e) {
+            const okKode = validateKode();
+            const okKategori = validateKategori();
+            const okNama = validateNama();
+            const okStok = validateStok();
+            const okMin = validateMin();
+            const okSatuan = validateSatuan();
+            const okSupplier = validateSupplier();
+
+            if (!okKode || !okKategori || !okNama || !okStok || !okMin || !okSatuan || !okSupplier) {
+                e.preventDefault();
+                return;
+            }
+
+            cfg.kode.value = cfg.kode.value.trim().toUpperCase();
+            cfg.btn.disabled = true;
+            cfg.btn.style.opacity = '0.7';
+            cfg.btnText.textContent = cfg.loadingLabel;
+        });
+
+        return { resetValidation };
+    }
+
+    attachItemValidation({
+        form: document.getElementById('addItemForm'),
+        kode: document.getElementById('kode_barang'),
+        kategori: document.getElementById('kategori'),
+        nama: document.getElementById('nama_barang'),
+        stok: document.getElementById('stok'),
+        min: document.getElementById('stok_minimum'),
+        satuan: document.getElementById('satuan'),
+        supplier: document.getElementById('supplier_id'),
+        errKode: document.getElementById('errAddKode'),
+        errKategori: document.getElementById('errAddKategori'),
+        errNama: document.getElementById('errAddNama'),
+        errStok: document.getElementById('errAddStok'),
+        errMin: document.getElementById('errAddMin'),
+        errSatuan: document.getElementById('errAddSatuan'),
+        errSupplier: document.getElementById('errAddSupplier'),
+        btn: document.getElementById('btnAddItem'),
+        btnText: document.getElementById('btnAddItemText'),
+        defaultLabel: 'Simpan Barang',
+        loadingLabel: 'Menyimpan...'
+    });
+
+    const editItemValidator = attachItemValidation({
+        form: document.getElementById('editItemForm'),
+        kode: document.getElementById('eiKode'),
+        kategori: document.getElementById('eiKategori'),
+        nama: document.getElementById('eiNama'),
+        stok: document.getElementById('eiStok'),
+        min: document.getElementById('eiMin'),
+        satuan: document.getElementById('eiSatuan'),
+        supplier: document.getElementById('eiSupplier'),
+        errKode: document.getElementById('errEditKode'),
+        errKategori: document.getElementById('errEditKategori'),
+        errNama: document.getElementById('errEditNama'),
+        errStok: document.getElementById('errEditStok'),
+        errMin: document.getElementById('errEditMin'),
+        errSatuan: document.getElementById('errEditSatuan'),
+        errSupplier: document.getElementById('errEditSupplier'),
+        btn: document.getElementById('btnEditItem'),
+        btnText: document.getElementById('btnEditItemText'),
+        defaultLabel: 'Simpan Perubahan',
+        loadingLabel: 'Menyimpan...'
+    });
+
+    document.querySelectorAll('.btn-edit-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.getElementById('editItemForm').action = '/admin/items/edit/' + btn.dataset.id;
+            document.getElementById('eiKode').value = btn.dataset.kode;
+            document.getElementById('eiNama').value = btn.dataset.nama;
+            document.getElementById('eiKategori').value = btn.dataset.kategori;
+            document.getElementById('eiSatuan').value = btn.dataset.satuan;
+            document.getElementById('eiStok').value = btn.dataset.stok;
+            document.getElementById('eiMin').value = btn.dataset.min;
+            document.getElementById('eiSupplier').value = btn.dataset.supplier;
+            editItemValidator.resetValidation();
+            document.getElementById('editItemModal').classList.add('open');
+        });
+    });
+
+    document.querySelectorAll('.delete-item-form').forEach(form => {
+        form.addEventListener('submit', function (e) {
+            const kode = this.dataset.kode || '';
+            const nama = this.dataset.nama || 'barang ini';
+            if (!window.confirm(`Hapus barang ${kode} (${nama})?`)) {
+                e.preventDefault();
+            }
+        });
+    });
+</script>
+
+<%- include('../partials/footer') %>

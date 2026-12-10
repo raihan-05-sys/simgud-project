@@ -1,0 +1,241 @@
+<%- include('../partials/header') %>
+
+<style>
+    .field-error {
+        display: none;
+        margin-top: 6px;
+        font-size: 12px;
+        font-weight: 500;
+        color: #DC2626;
+    }
+    .field-error.show {
+        display: block;
+    }
+    .form-control.is-invalid {
+        border-color: #DC2626 !important;
+        background-color: #FEF2F2 !important;
+    }
+    .field-hint {
+        margin-top: 5px;
+        font-size: 11.5px;
+        color: #64748B;
+    }
+</style>
+
+<div style="max-width: 720px;">
+    <section class="panel">
+        <div class="panel-header">
+            <div>
+                <div class="panel-title">Kebijakan Akses Operasional</div>
+                <div class="panel-sub">Perubahan langsung diterapkan ke seluruh sesi pengguna yang aktif</div>
+            </div>
+        </div>
+        <div class="panel-body">
+            <form id="settingsForm" action="/admin/settings" method="POST" autocomplete="off" novalidate>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="jam_mulai_kerja">Jam Mulai Kerja Staf Gudang (WIB) <span style="color:#DC2626">*</span></label>
+                        <input
+                            type="time"
+                            id="jam_mulai_kerja"
+                            name="jam_mulai_kerja"
+                            class="form-control"
+                            value="<%= String(settings.jam_mulai_kerja).slice(0, 5) %>"
+                            required
+                        >
+                        <div class="field-error" id="errJamMulai"></div>
+                    </div>
+                    <div class="form-group">
+                        <label for="jam_selesai_kerja">Jam Selesai Kerja Staf Gudang (WIB) <span style="color:#DC2626">*</span></label>
+                        <input
+                            type="time"
+                            id="jam_selesai_kerja"
+                            name="jam_selesai_kerja"
+                            class="form-control"
+                            value="<%= String(settings.jam_selesai_kerja).slice(0, 5) %>"
+                            required
+                        >
+                        <div class="field-error" id="errJamSelesai"></div>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="idle_timeout_menit">Auto-Lock Saat Idle (Menit) <span style="color:#DC2626">*</span></label>
+                        <input
+                            type="number"
+                            id="idle_timeout_menit"
+                            name="idle_timeout_menit"
+                            class="form-control"
+                            min="1"
+                            max="120"
+                            step="1"
+                            inputmode="numeric"
+                            value="<%= settings.idle_timeout_menit %>"
+                            required
+                        >
+                        <div class="field-hint">Rentang yang diizinkan: 1 – 120 menit.</div>
+                        <div class="field-error" id="errIdle"></div>
+                    </div>
+                    <div class="form-group">
+                        <label for="max_login_attempts">Batas Salah Password Berturut-turut <span style="color:#DC2626">*</span></label>
+                        <input
+                            type="number"
+                            id="max_login_attempts"
+                            name="max_login_attempts"
+                            class="form-control"
+                            min="1"
+                            max="10"
+                            step="1"
+                            inputmode="numeric"
+                            value="<%= settings.max_login_attempts %>"
+                            required
+                        >
+                        <div class="field-hint">Rentang yang diizinkan: 1 – 10 kali percobaan.</div>
+                        <div class="field-error" id="errMaxAttempts"></div>
+                    </div>
+                </div>
+
+                <div class="form-group" style="max-width: 330px;">
+                    <label for="lockout_detik">Durasi Blokir Login (Detik) <span style="color:#DC2626">*</span></label>
+                    <input
+                        type="number"
+                        id="lockout_detik"
+                        name="lockout_detik"
+                        class="form-control"
+                        min="5"
+                        max="3600"
+                        step="1"
+                        inputmode="numeric"
+                        value="<%= settings.lockout_detik %>"
+                        required
+                    >
+                    <div class="field-hint">Rentang yang diizinkan: 5 – 3600 detik (maksimal 1 jam).</div>
+                    <div class="field-error" id="errLockout"></div>
+                </div>
+
+                <button type="submit" id="btnSaveSettings" class="btn btn-primary">
+                    <i data-lucide="save" width="16" height="16"></i>
+                    <span id="btnSaveSettingsText">Simpan Kebijakan Akses</span>
+                </button>
+            </form>
+        </div>
+    </section>
+</div>
+
+<script>
+    const settingsForm = document.getElementById('settingsForm');
+    const jamMulaiInput = document.getElementById('jam_mulai_kerja');
+    const jamSelesaiInput = document.getElementById('jam_selesai_kerja');
+    const idleInput = document.getElementById('idle_timeout_menit');
+    const maxAttemptsInput = document.getElementById('max_login_attempts');
+    const lockoutInput = document.getElementById('lockout_detik');
+    const btnSaveSettings = document.getElementById('btnSaveSettings');
+    const btnSaveSettingsText = document.getElementById('btnSaveSettingsText');
+
+    const errJamMulai = document.getElementById('errJamMulai');
+    const errJamSelesai = document.getElementById('errJamSelesai');
+    const errIdle = document.getElementById('errIdle');
+    const errMaxAttempts = document.getElementById('errMaxAttempts');
+    const errLockout = document.getElementById('errLockout');
+
+    function setFieldError(inputEl, errEl, message) {
+        if (message) {
+            inputEl.classList.add('is-invalid');
+            errEl.textContent = message;
+            errEl.classList.add('show');
+            return false;
+        }
+        inputEl.classList.remove('is-invalid');
+        errEl.textContent = '';
+        errEl.classList.remove('show');
+        return true;
+    }
+
+    function isValidTime(val) {
+        return /^([01]\d|2[0-3]):([0-5]\d)(:[0-5]\d)?$/.test(val);
+    }
+
+    function timeToSeconds(val) {
+        const parts = val.split(':');
+        return (Number(parts[0]) * 3600) + (Number(parts[1]) * 60) + Number(parts[2] || 0);
+    }
+
+    function validateWorkHours() {
+        const start = jamMulaiInput.value.trim();
+        const end = jamSelesaiInput.value.trim();
+        let okStart = true;
+        let okEnd = true;
+
+        if (!start || !isValidTime(start)) {
+            okStart = setFieldError(jamMulaiInput, errJamMulai, 'Jam mulai kerja wajib diisi dengan format HH:MM.');
+        } else {
+            okStart = setFieldError(jamMulaiInput, errJamMulai, '');
+        }
+
+        if (!end || !isValidTime(end)) {
+            okEnd = setFieldError(jamSelesaiInput, errJamSelesai, 'Jam selesai kerja wajib diisi dengan format HH:MM.');
+        } else {
+            okEnd = setFieldError(jamSelesaiInput, errJamSelesai, '');
+        }
+
+        if (okStart && okEnd && timeToSeconds(start) >= timeToSeconds(end)) {
+            setFieldError(jamMulaiInput, errJamMulai, 'Jam mulai harus lebih awal dari jam selesai.');
+            setFieldError(jamSelesaiInput, errJamSelesai, 'Jam selesai harus lebih akhir dari jam mulai.');
+            return false;
+        }
+
+        return okStart && okEnd;
+    }
+
+    function validateIntRange(inputEl, errEl, label, min, max) {
+        const raw = inputEl.value.trim();
+        if (!raw) {
+            return setFieldError(inputEl, errEl, `${label} wajib diisi.`);
+        }
+        if (!/^\d+$/.test(raw)) {
+            return setFieldError(inputEl, errEl, `${label} harus berupa bilangan bulat positif.`);
+        }
+        const num = Number(raw);
+        if (num < min || num > max) {
+            return setFieldError(inputEl, errEl, `${label} harus berada di antara ${min} hingga ${max}.`);
+        }
+        return setFieldError(inputEl, errEl, '');
+    }
+
+    function validateIdle() {
+        return validateIntRange(idleInput, errIdle, 'Batas Auto-Lock', 1, 120);
+    }
+
+    function validateMaxAttempts() {
+        return validateIntRange(maxAttemptsInput, errMaxAttempts, 'Batas salah login', 1, 10);
+    }
+
+    function validateLockout() {
+        return validateIntRange(lockoutInput, errLockout, 'Durasi blokir login', 5, 3600);
+    }
+
+    jamMulaiInput.addEventListener('change', validateWorkHours);
+    jamSelesaiInput.addEventListener('change', validateWorkHours);
+    idleInput.addEventListener('input', validateIdle);
+    maxAttemptsInput.addEventListener('input', validateMaxAttempts);
+    lockoutInput.addEventListener('input', validateLockout);
+
+    settingsForm.addEventListener('submit', function (e) {
+        const okHours = validateWorkHours();
+        const okIdle = validateIdle();
+        const okMax = validateMaxAttempts();
+        const okLockout = validateLockout();
+
+        if (!okHours || !okIdle || !okMax || !okLockout) {
+            e.preventDefault();
+            return;
+        }
+
+        btnSaveSettings.disabled = true;
+        btnSaveSettings.style.opacity = '0.7';
+        btnSaveSettingsText.textContent = 'Menyimpan...';
+    });
+</script>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,320 @@
+<%- include('../partials/header') %>
+
+<style>
+    .field-error {
+        display: none;
+        margin-top: 6px;
+        font-size: 12px;
+        font-weight: 500;
+        color: #DC2626;
+    }
+    .field-error.show {
+        display: block;
+    }
+    .form-control.is-invalid {
+        border-color: #DC2626 !important;
+        background-color: #FEF2F2 !important;
+    }
+    .field-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 5px;
+        font-size: 11.5px;
+        color: #64748B;
+    }
+    .stock-warn-box {
+        display: none;
+        padding: 10px 12px;
+        border-radius: 8px;
+        background: #FEF2F2;
+        border: 1px solid #FECACA;
+        color: #B91C1C;
+        font-size: 12px;
+        line-height: 1.45;
+        margin-top: 8px;
+    }
+    .stock-warn-box.show {
+        display: block;
+    }
+</style>
+
+<div class="grid-2">
+    <section class="panel">
+        <div class="panel-header">
+            <div>
+                <div class="panel-title">Form <%= cfg.tipe %></div>
+                <div class="panel-sub">Nomor transaksi dibuat otomatis saat disimpan</div>
+            </div>
+        </div>
+        <div class="panel-body">
+            <form id="trxForm" action="/staf/transactions/<%= mode %>" method="POST" data-mode="<%= mode %>" autocomplete="off" novalidate>
+                <div class="form-group">
+                    <label for="item_id">Pilih Barang <span style="color:#DC2626">*</span></label>
+                    <select id="item_id" name="item_id" class="form-control" required>
+                        <option value="">-- Pilih SKU / Nama Barang --</option>
+                        <% items.forEach(item => { %>
+                            <option
+                                value="<%= item.id %>"
+                                data-stok="<%= item.stok %>"
+                                data-satuan="<%= item.satuan %>"
+                                data-min="<%= item.stok_minimum %>"
+                            >
+                                <%= item.kode_barang %> — <%= item.nama_barang %> (Stok: <%= item.stok %> <%= item.satuan %>)
+                            </option>
+                        <% }) %>
+                    </select>
+                    <div class="field-error" id="errItem"></div>
+                </div>
+
+                <div id="stockPreview" style="display:none;padding:11px 13px;border-radius:9px;background:#F8FAFC;border:1px solid #E2E8F0;margin-bottom:15px;font-size:12.5px;color:#334155;">
+                    Stok tersedia saat ini: <strong id="pvStok" style="font-family:'JetBrains Mono',monospace;">0</strong> <span id="pvSatuan"></span>
+                    <span style="color:#64748B;">(Batas min: <span id="pvMin">0</span>)</span>
+                    <div id="stockOverWarn" class="stock-warn-box"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="jumlah">Jumlah Unit <span style="color:#DC2626">*</span></label>
+                    <input
+                        type="number"
+                        id="jumlah"
+                        name="jumlah"
+                        class="form-control"
+                        min="1"
+                        max="100000"
+                        step="1"
+                        inputmode="numeric"
+                        placeholder="Masukkan jumlah (1 – 100.000)"
+                        required
+                    >
+                    <div class="field-error" id="errJumlah"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="keterangan">
+                        <% if (mode === 'return') { %>
+                            Alasan Retur Barang <span style="color:#DC2626">*</span>
+                        <% } else { %>
+                            Keterangan / Referensi Surat Jalan
+                        <% } %>
+                    </label>
+                    <textarea
+                        id="keterangan"
+                        name="keterangan"
+                        rows="3"
+                        maxlength="255"
+                        class="form-control"
+                        placeholder="<%= mode === 'return' ? 'Wajib diisi minimal 5 karakter (contoh: Barang rusak/cacat saat pemeriksaan)' : 'Contoh: Pengiriman rutin / Permintaan divisi operasional' %>"
+                        <%= mode === 'return' ? 'required' : '' %>
+                    ></textarea>
+                    <div class="field-meta">
+                        <span><%= mode === 'return' ? 'Minimal 5 karakter untuk keperluan audit retur.' : 'Opsional, maksimal 255 karakter.' %></span>
+                        <span id="charCount" style="font-family:'JetBrains Mono',monospace;">0 / 255</span>
+                    </div>
+                    <div class="field-error" id="errKet"></div>
+                </div>
+
+                <button type="submit" id="btnSubmit" class="btn btn-primary btn-full">
+                    <i data-lucide="check-circle" width="16" height="16"></i>
+                    <span id="btnSubmitText"><%= cfg.btnLabel %></span>
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-header">
+            <div>
+                <div class="panel-title">Riwayat Transaksi <%= cfg.tipe %></div>
+                <div class="panel-sub">Menampilkan 50 catatan terbaru</div>
+            </div>
+            <div class="search-box">
+                <i data-lucide="search" width="14" height="14"></i>
+                <input type="text" data-search-target="trxTable" placeholder="Cari no transaksi / barang...">
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table id="trxTable">
+                <thead>
+                    <tr>
+                        <th>No. Transaksi</th>
+                        <th>Barang</th>
+                        <th>Jumlah</th>
+                        <th>Petugas &amp; Waktu</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% if (transactions.length === 0) { %>
+                        <tr>
+                            <td colspan="4" style="text-align:center;color:#64748B;padding:28px;">
+                                Belum ada transaksi <%= cfg.tipe.toLowerCase() %> yang tercatat.
+                            </td>
+                        </tr>
+                    <% } %>
+                    <% transactions.forEach(trx => { %>
+                    <tr>
+                        <td>
+                            <span class="code-pill"><%= trx.no_transaksi %></span>
+                            <div style="font-size:12px;color:#64748B;margin-top:4px;"><%= trx.keterangan || '-' %></div>
+                        </td>
+                        <td>
+                            <div style="font-weight:600;"><%= trx.nama_barang %></div>
+                            <div style="font-family:'JetBrains Mono',monospace;font-size:11.5px;color:#64748B;"><%= trx.kode_barang %></div>
+                        </td>
+                        <td>
+                            <span class="badge <%= mode === 'in' ? 'badge-green' : (mode === 'out' ? 'badge-amber' : 'badge-red') %>">
+                                <%= mode === 'in' ? '+' : '-' %><%= trx.jumlah %> <%= trx.satuan %>
+                            </span>
+                        </td>
+                        <td>
+                            <div style="font-weight:500;"><%= trx.nama_petugas || 'Sistem' %></div>
+                            <div style="font-family:'JetBrains Mono',monospace;font-size:11.5px;color:#64748B;">
+                                <%= new Date(trx.tanggal).toLocaleString('id-ID', { hour12: false }) %>
+                            </div>
+                        </td>
+                    </tr>
+                    <% }) %>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<script>
+    const trxForm = document.getElementById('trxForm');
+    const mode = trxForm.dataset.mode;
+    const itemSelect = document.getElementById('item_id');
+    const jumlahInput = document.getElementById('jumlah');
+    const ketInput = document.getElementById('keterangan');
+    const charCount = document.getElementById('charCount');
+    const previewBox = document.getElementById('stockPreview');
+    const pvStok = document.getElementById('pvStok');
+    const pvSatuan = document.getElementById('pvSatuan');
+    const pvMin = document.getElementById('pvMin');
+    const stockOverWarn = document.getElementById('stockOverWarn');
+    const btnSubmit = document.getElementById('btnSubmit');
+    const btnSubmitText = document.getElementById('btnSubmitText');
+
+    const errItem = document.getElementById('errItem');
+    const errJumlah = document.getElementById('errJumlah');
+    const errKet = document.getElementById('errKet');
+
+    const MAX_QTY = 100000;
+    const MAX_KET = 255;
+    const MIN_RETUR_KET = 5;
+
+    function setError(inputEl, errEl, message) {
+        if (message) {
+            inputEl.classList.add('is-invalid');
+            errEl.textContent = message;
+            errEl.classList.add('show');
+            return false;
+        }
+        inputEl.classList.remove('is-invalid');
+        errEl.textContent = '';
+        errEl.classList.remove('show');
+        return true;
+    }
+
+    function updateStockWarning() {
+        const opt = itemSelect.options[itemSelect.selectedIndex];
+        if (!opt || !opt.value) {
+            stockOverWarn.classList.remove('show');
+            stockOverWarn.textContent = '';
+            return;
+        }
+
+        const stokTersedia = Number(opt.dataset.stok || 0);
+        const satuan = opt.dataset.satuan || '';
+        const rawQty = jumlahInput.value.trim();
+
+        if ((mode === 'out' || mode === 'return') && /^\d+$/.test(rawQty)) {
+            const qty = Number(rawQty);
+            if (qty > stokTersedia) {
+                stockOverWarn.textContent = `Peringatan: Jumlah (${qty} ${satuan}) melebihi stok tersedia (${stokTersedia} ${satuan}). Jika tetap dikirim, server akan menolak transaksi ini (Denying Access) dan mencatatnya ke log audit.`;
+                stockOverWarn.classList.add('show');
+                return;
+            }
+        }
+        stockOverWarn.classList.remove('show');
+        stockOverWarn.textContent = '';
+    }
+
+    function validateItem() {
+        if (!itemSelect.value) {
+            return setError(itemSelect, errItem, 'Silakan pilih barang terlebih dahulu.');
+        }
+        return setError(itemSelect, errItem, '');
+    }
+
+    function validateJumlah() {
+        const raw = jumlahInput.value.trim();
+        if (!raw) {
+            return setError(jumlahInput, errJumlah, 'Jumlah unit wajib diisi.');
+        }
+        if (!/^\d+$/.test(raw)) {
+            return setError(jumlahInput, errJumlah, 'Masukkan bilangan bulat positif tanpa minus, desimal, atau huruf.');
+        }
+        const qty = Number(raw);
+        if (qty < 1) {
+            return setError(jumlahInput, errJumlah, 'Jumlah unit minimal 1.');
+        }
+        if (qty > MAX_QTY) {
+            return setError(jumlahInput, errJumlah, `Maksimal ${MAX_QTY.toLocaleString('id-ID')} unit per transaksi.`);
+        }
+        return setError(jumlahInput, errJumlah, '');
+    }
+
+    function validateKeterangan() {
+        const val = ketInput.value.trim();
+        if (val.length > MAX_KET) {
+            return setError(ketInput, errKet, `Keterangan maksimal ${MAX_KET} karakter.`);
+        }
+        if (mode === 'return' && val.length < MIN_RETUR_KET) {
+            return setError(ketInput, errKet, `Alasan retur wajib diisi minimal ${MIN_RETUR_KET} karakter.`);
+        }
+        return setError(ketInput, errKet, '');
+    }
+
+    itemSelect.addEventListener('change', function () {
+        const opt = this.options[this.selectedIndex];
+        if (!opt || !opt.value) {
+            previewBox.style.display = 'none';
+        } else {
+            pvStok.textContent = opt.dataset.stok || '0';
+            pvSatuan.textContent = opt.dataset.satuan || '';
+            pvMin.textContent = opt.dataset.min || '0';
+            previewBox.style.display = 'block';
+        }
+        validateItem();
+        updateStockWarning();
+    });
+
+    jumlahInput.addEventListener('input', function () {
+        validateJumlah();
+        updateStockWarning();
+    });
+
+    ketInput.addEventListener('input', function () {
+        charCount.textContent = `${this.value.length} / ${MAX_KET}`;
+        validateKeterangan();
+    });
+
+    trxForm.addEventListener('submit', function (e) {
+        const okItem = validateItem();
+        const okJumlah = validateJumlah();
+        const okKet = validateKeterangan();
+
+        if (!okItem || !okJumlah || !okKet) {
+            e.preventDefault();
+            return;
+        }
+
+        // Cegah double submit saat transaksi sedang diproses server
+        btnSubmit.disabled = true;
+        btnSubmit.style.opacity = '0.7';
+        btnSubmitText.textContent = 'Memproses...';
+    });
+</script>
+
+<%- include('../partials/footer') %>
